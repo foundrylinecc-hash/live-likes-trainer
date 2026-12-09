@@ -89,6 +89,20 @@ button { font-family: inherit; touch-action: manipulation; }
 
 #musicBtn.on { background: #e11d48; }
 
+/* Now Playing strip: the track for the current level, by Austin
+   Barrett. Sits between the HUD and the play area so it never covers
+   a heart. Visible only while music is playing. */
+#nowPlaying {
+  padding: 4px 12px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fda4af;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ---------- HUD ---------- */
 #hud {
   display: flex;

@@ -28,12 +28,14 @@
    Everything runs in the browser. No sign-in, no server.
    Scores save in localStorage on this device.
 
-   Music is generated in code with the Web Audio API — a small
-   step-sequencer loop (chord pad + bass + kick/hat + lead), plus a
-   quiet pop blip when a heart is caught. No audio files, no
-   external assets, no copyrighted music. It starts only from the
-   ♫ toggle in the top bar (mobile browsers block autoplay), and
-   the toggle works in both modes.
+   Music is four real songs by Austin Barrett (Fed Sheeran), one per
+   level, in music/ — each level plays its own song on loop, and the
+   track switches when you change levels. A "Now Playing" strip above
+   the play area shows the track title and artist while a song is
+   playing. Music starts only from the ♫ toggle in the top bar
+   (mobile browsers block autoplay), and the toggle works in both
+   modes. Catching a heart also plays a short, quiet pop blip
+   (generated with the Web Audio API — no file, just a blip).
    ========================================================================== */
 
 /* ---------------- Level tuning ----------------
@@ -153,6 +155,8 @@ const slashCtx = slashCanvas.getContext("2d");
 const giftLayer = $("giftLayer");
 const alertBanner = $("alertBanner");
 const musicBtn = $("musicBtn");
+const nowPlayingEl = $("nowPlaying");
+const npTitleEl = $("npTitle");
 
 /* ---------------- Game state ---------------- */
 let gameState = "menu";      // "menu" | "playing" | "clear"
@@ -267,6 +271,7 @@ function startLevel(l) {
   updateModeUI();
   updateHUD();
   updateViewers();
+  loadTrackForLevel(l); // switch the music to this level's song
 
   // Fill the field with hearts.
   for (let i = 0; i < LEVELS[l].balls; i++) spawnBall();
@@ -296,6 +301,7 @@ function startSlice() {
   clearOverlay.classList.add("hidden");
   updateModeUI();
   updateSliceHUD();
+  loadTrackForLevel(currentTrackLevel); // keep the current song playing
 
   for (let i = 0; i < SLICE_CFG.balls; i++) spawnBall();
   tapHint.style.display = "flex";
@@ -915,165 +921,102 @@ window.addEventListener("resize", () => {
   sizeSlashCanvas();
 });
 
-/* ---------------- Music (Web Audio, generated in code) ----------------
-   No audio files, no external assets, no copyrighted music. A small
-   step-sequencer loop at 112 BPM (C–Am–F–G, 4 bars of 8th notes):
-   a soft chord pad, a bass line, a kick on the quarters, a hat on
-   the offbeats, and a simple pentatonic lead. It sits behind the
-   gameplay at a modest volume — it never drives the game.
+/* ---------------- Music: Austin Barrett, one song per level ----------------
+   Four real songs by Austin Barrett (Fed Sheeran), in music/ — each
+   level plays its own song on loop, and the track switches when you
+   change levels. The "Now Playing" strip above the play area shows
+   the track title and artist while a song is playing.
 
    Mobile browsers block autoplay, so music starts only from a user
    gesture: the ♫ toggle in the top bar. The toggle lives in the top
    bar (not inside a mode), so it works in Trainer and Slice Mode
-   alike, and the loop keeps playing across mode switches. The
+   alike. Slice Mode plays the 8-bit version of the same song
+   (music/8bit/ — downsampled to 11025 Hz and bitcrushed, so it
+   sounds like an old-school video game), and going back to a
+   Trainer level swaps back to the normal version. The
    preference saves in localStorage; on the next visit it arms a
    one-time tap listener, since audio still can't start without a
    gesture. The pop blip (playPop) is the catch sound — short and
    quiet, throttled so a cluster tap or a fast swipe is one pop. */
 
-const MUSIC_BPM = 112;
-const STEP_DUR = 60 / MUSIC_BPM / 2; // one 8th note, in seconds
-const STEPS_PER_LOOP = 32;            // 4 bars x 8 eighth notes
+const ARTIST = "Austin Barrett";
 
-const NOTE_FREQ = {
-  B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25,
-  F5: 698.46, G5: 783.99, A5: 880.00,
+/* One song per level, in this order. Titles are the real track names.
+   The MP3s live on Google Drive (the GitHub push tool can't carry
+   binary audio), shared anyone-with-link so the game can stream them.
+   file8 is the 8-bit version — Slice Mode plays the crunchy
+   old-school-video-game version of the same song. */
+const TRACKS = {
+  1: { file: "https://drive.google.com/uc?export=download&id=1V2HhI2kbMKwtaRGvkFvYF3Bn5toJATyL", file8: "https://drive.google.com/uc?export=download&id=1Kdjmiu0MnNtsI7dfd7jtihjR3n8Heryu", title: "ONE IN A MILLION" },
+  2: { file: "https://drive.google.com/uc?export=download&id=1v7VJSBqIK7Qh09VCYxSrJeklEXJj0kiJ", file8: "https://drive.google.com/uc?export=download&id=1Fpu_L3j17urgMXfDJ20MlPffWYXmoqP0", title: "IN THE STATIC" },
+  3: { file: "https://drive.google.com/uc?export=download&id=1khZHJ2_Nnu2LPs8yiVp2vcKathgn038C", file8: "https://drive.google.com/uc?export=download&id=1R7PEuCNOph0CkDKHLweankjwAY8XddWW", title: "I TOLD YOU SO" },
+  4: { file: "https://drive.google.com/uc?export=download&id=1dD8o2iBEeYVDBu13i5QHmZHPs7dxnU3I", file8: "https://drive.google.com/uc?export=download&id=1HQJ4s4dff-Ryc95uqHhXgxFJtvyBF4c9", title: "FLY ALL NIGHT" },
 };
 
-/* One chord per bar: bass root + pad tones. */
-const CHORDS = [
-  { bass: 130.81, pad: [261.63, 329.63, 392.00] }, // C
-  { bass: 110.00, pad: [220.00, 261.63, 329.63] }, // Am
-  { bass: 87.31,  pad: [174.61, 220.00, 261.63] }, // F
-  { bass: 98.00,  pad: [196.00, 246.94, 293.66] }, // G
-];
+/* Which file a level's song plays from right now: the 8-bit version
+   in Slice Mode, the normal version everywhere else. */
+function trackFileFor(l) {
+  const track = TRACKS[l] || TRACKS[1];
+  return mode === "slice" ? track.file8 : track.file;
+}
 
-/* The lead line, one entry per 8th-note step (null = rest). */
-const MELODY = [
-  "E5", null, "G5", null, "A5", "G5", "E5", null, // C
-  "E5", null, "C5", null, "D5", "E5", "C5", null, // Am
-  "F5", null, "A5", null, "G5", "A5", "F5", null, // F
-  "G5", null, "D5", null, "E5", "D5", "B4", null, // G
-];
+/* One shared player: the song loops while its level is being played,
+   and switching levels just swaps the source. Modest volume so it
+   sits behind the gameplay. */
+const trackAudio = new Audio();
+trackAudio.loop = true;
+trackAudio.volume = 0.35;
+trackAudio.preload = "auto";
 
-let audioCtx = null;
-let musicBus = null;  // gain for the music loop (modest by design)
-let sfxBus = null;    // gain for the pop blip
-let noiseBuf = null;  // white-noise buffer for the hat
 let musicOn = false;
-let musicTimer = null;
-let nextStepTime = 0;
-let currentStep = 0;
+let currentTrackLevel = 1; // which level's song is loaded right now
+
+/* The pop blip still uses a tiny Web Audio context (no file, just a
+   blip) — created lazily on the first user gesture. */
+let audioCtx = null;
+let sfxBus = null;    // gain for the pop blip
 let lastPopAt = 0;
 
-/* Create (or resume) the AudioContext. Must be called from a user
-   gesture the first time — mobile browsers block it otherwise. */
+/* Create (or resume) the pop-blip AudioContext. Must be called from
+   a user gesture the first time — mobile browsers block it otherwise.
+   Best effort only: the MP3 player doesn't need it. */
 function ensureAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     audioCtx = new AC();
-    musicBus = audioCtx.createGain();
-    musicBus.gain.value = 0.16;
-    musicBus.connect(audioCtx.destination);
     sfxBus = audioCtx.createGain();
     sfxBus.gain.value = 0.10;
     sfxBus.connect(audioCtx.destination);
-    noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
   if (audioCtx.state === "suspended") audioCtx.resume();
   return true;
 }
 
-/* One oscillator note with a quick attack and an exponential fade. */
-function tone(freq, t, dur, type, vol, dest) {
-  const osc = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(vol, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(g);
-  g.connect(dest);
-  osc.start(t);
-  osc.stop(t + dur + 0.05);
+/* Show (or hide) the Now Playing strip. Visible only while a song
+   is actually playing. In Slice Mode it notes the 8-bit version. */
+function updateNowPlaying() {
+  const track = TRACKS[currentTrackLevel];
+  npTitleEl.textContent = track.title + (mode === "slice" ? " (8-bit)" : "");
+  nowPlayingEl.classList.toggle("hidden", !musicOn);
 }
 
-/* Kick: a sine that drops from 150 Hz to 45 Hz. */
-function kick(t) {
-  const osc = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(150, t);
-  osc.frequency.exponentialRampToValueAtTime(45, t + 0.11);
-  g.gain.setValueAtTime(0.5, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-  osc.connect(g);
-  g.connect(musicBus);
-  osc.start(t);
-  osc.stop(t + 0.16);
-}
-
-/* Hat: a short burst of high-passed white noise. */
-function hat(t) {
-  const src = audioCtx.createBufferSource();
-  src.buffer = noiseBuf;
-  const hp = audioCtx.createBiquadFilter();
-  hp.type = "highpass";
-  hp.frequency.value = 7000;
-  const g = audioCtx.createGain();
-  g.gain.setValueAtTime(0.12, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
-  src.connect(hp);
-  hp.connect(g);
-  g.connect(musicBus);
-  src.start(t);
-  src.stop(t + 0.05);
-}
-
-/* Schedule one 8th-note step of the loop at time t. */
-function scheduleStep(step, t) {
-  const bar = Math.floor(step / 8); // 0..3
-  const inBar = step % 8;
-  const chord = CHORDS[bar];
-  if (inBar === 0) {
-    // Chord pad for the whole bar (soft, long) + bass on the downbeat.
-    for (const f of chord.pad) tone(f, t, STEP_DUR * 8, "triangle", 0.045, musicBus);
-    tone(chord.bass, t, STEP_DUR * 2.2, "sine", 0.22, musicBus);
+/* Load a level's song (swapping the source only if it changed) and
+   play it if music is on. Called on every level start and on
+   entering Slice Mode — entering Slice Mode swaps the same song to
+   its 8-bit version, and going back to a Trainer level swaps it
+   back to the normal version. */
+function loadTrackForLevel(l) {
+  const file = trackFileFor(l);
+  if (currentTrackLevel !== l || !trackAudio.src || !trackAudio.src.endsWith(file)) {
+    currentTrackLevel = l;
+    trackAudio.src = file;
+    trackAudio.load();
   }
-  if (inBar === 4) tone(chord.bass, t, STEP_DUR * 2.2, "sine", 0.18, musicBus);
-  if (inBar % 2 === 0) kick(t); // kick on the quarter notes
-  if (inBar % 2 === 1) hat(t);  // hat on the offbeat 8ths
-  const m = MELODY[step];
-  if (m) tone(NOTE_FREQ[m], t, STEP_DUR * 0.95, "triangle", 0.11, musicBus);
-}
-
-/* Lookahead scheduler: keep ~0.12s of notes queued ahead of time. */
-function musicScheduler() {
-  if (!audioCtx || !musicOn) return;
-  while (nextStepTime < audioCtx.currentTime + 0.12) {
-    scheduleStep(currentStep, nextStepTime);
-    nextStepTime += STEP_DUR;
-    currentStep = (currentStep + 1) % STEPS_PER_LOOP;
-  }
-}
-
-function startMusic() {
-  if (!ensureAudio()) return;
-  if (musicTimer) return;
-  currentStep = 0;
-  nextStepTime = audioCtx.currentTime + 0.06;
-  musicTimer = setInterval(musicScheduler, 25);
-  musicScheduler();
-}
-
-function stopMusic() {
-  if (musicTimer) {
-    clearInterval(musicTimer);
-    musicTimer = null;
+  updateNowPlaying();
+  if (musicOn) {
+    const p = trackAudio.play();
+    if (p && p.catch) p.catch(() => { /* autoplay blocked — the toggle retries on the next tap */ });
   }
 }
 
@@ -1110,17 +1053,24 @@ function setMusic(on, { save = true } = {}) {
   musicBtn.textContent = on ? "♫" : "🔇";
   musicBtn.classList.toggle("on", on);
   musicBtn.setAttribute("aria-pressed", String(on));
-  if (on) startMusic(); else stopMusic();
+  updateNowPlaying();
+  if (on) {
+    // Make sure a track is loaded (the toggle can be hit from the
+    // menu before any level has started).
+    loadTrackForLevel(currentTrackLevel);
+  } else {
+    trackAudio.pause();
+  }
 }
 
 musicBtn.addEventListener("click", () => {
-  if (!ensureAudio()) return;
+  ensureAudio(); // best effort — unlocks the pop blip; the MP3 doesn't need it
   setMusic(!musicOn);
 });
 
 /* Restore the music preference. Audio still can't start until a user
    gesture, so if the preference is on, arm a one-time tap listener
-   that starts the loop on the first tap anywhere. */
+   that starts the song on the first tap anywhere. */
 let musicPrefOn = false;
 try { musicPrefOn = localStorage.getItem("llt.musicOn") === "1"; } catch (e) { /* no-op */ }
 if (musicPrefOn) {

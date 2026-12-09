@@ -47,6 +47,11 @@
       </div>
     </div>
 
+    <!-- Now Playing: the track for the current level, by Austin Barrett.
+         Visible only while music is playing; sits above the play area
+         so it never covers a heart. -->
+    <div id="nowPlaying" class="hidden" aria-live="polite">♪ <span id="npTitle"></span> — Austin Barrett</div>
+
     <!-- Play area: the hearts bounce here -->
     <main id="playArea" aria-label="Tap the hearts to like">
       <!-- Live background (Options A + C combined): an animated streamer
@@ -131,12 +136,13 @@
         <p>👇 <b>Tap the hearts</b> to catch likes. A tap busts a cluster — hearts stacked or lined up near your tap pop together.</p>
         <p>❤️ <b>Two scores, like the real contest.</b> TOTAL LIKES is your real score — it only goes up and it clears the level. COMBO is your current unbroken run (x1, x2, x3…) — stop tapping for about 2.5 seconds and it fades, but your total likes are never lost.</p>
         <p>💬 <b>Comment while you tap.</b> Fire a quick comment or type one — commenting never breaks your streak.</p>
-        <p>🎵 <b>Music:</b> tap the ♫ button up top for a little background loop — it's generated in your browser, no files, no downloads. Tap it again to mute.</p>
+        <p>🎵 <b>Music:</b> tap the ♫ button up top to play the soundtrack — a different Austin Barrett song for each level. It loops while you play, switches when you change levels, and the track name shows above the play area. Tap the button again to mute.</p>
         <p>⏱️ <b>Hearts expire.</b> If one sits too long it pops and breaks your combo — your total is safe.</p>
         <p>🏆 <b>Clear the level</b> by hitting the like target and sending the comments. Your totals count across the whole level, like TikTok's Live Month contests.</p>
       </div>
       <div class="howto hidden" id="howtoSlice">
         <p>⚔️ <b>Swipe across the hearts</b> to slice them. Every heart your swipe touches pops — +1 each.</p>
+        <p>🎵 <b>8-bit music:</b> Slice Mode plays the 8-bit version of the song — crunchy, old-school video game style. Same ♫ toggle up top mutes it.</p>
         <p>⏱️ <b>Hearts expire.</b> Each heart lives about 8 seconds, then it pops on its own. Slice it first.</p>
         <p>🏆 <b>Beat your best.</b> No sets, no levels, no comments — just slice as many hearts as you can. Your best run saves on this device.</p>
       </div>

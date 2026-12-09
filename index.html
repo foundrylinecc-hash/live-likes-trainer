@@ -7,6 +7,16 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Shared TikTok-heart gradient (referenced by every heart SVG). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="ttHeartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff2d55"/>
+        <stop offset="55%" stop-color="#fe2c55"/>
+        <stop offset="100%" stop-color="#ff7a9e"/>
+      </linearGradient>
+    </defs>
+  </svg>
   <div id="app">
     <!-- Top bar: fake live-stream chrome -->
     <header id="topbar">
@@ -20,7 +30,10 @@
     <div id="hud">
       <div class="hud-left">
         <div class="set-label">SET LIKES</div>
-        <div class="set-likes" id="setLikes">0</div>
+        <div class="set-likes-wrap">
+          <svg class="hud-heart" viewBox="0 0 72 72" aria-hidden="true"><g transform="translate(36 36) scale(1.4) translate(-36 -36)"><path d="M36 58S16 46 16 30c0-7 5-12 11-12 4 0 7 2 9 5 2-3 5-5 9-5 6 0 11 5 11 12 0 16-20 28-20 28z" fill="url(#ttHeartGrad)"/></g></svg>
+          <div class="set-likes" id="setLikes">0</div>
+        </div>
         <div class="target" id="targetText">Goal: 25 likes + 1 comment</div>
       </div>
       <div class="hud-right">
@@ -33,10 +46,11 @@
       </div>
     </div>
 
-    <!-- Play area: the balls bounce here -->
-    <main id="playArea" aria-label="Tap the balls to like">
+    <!-- Play area: the hearts bounce here -->
+    <main id="playArea" aria-label="Tap the hearts to like">
       <div id="balls"></div>
       <div id="floatLayer"></div>
+      <div id="tapHint"><span class="tap-hint-finger">👇</span><span>tap a heart to start</span></div>
       <div id="setToast"></div>
     </main>
 
@@ -65,9 +79,9 @@
       <h1>🔴 Live Likes Trainer</h1>
       <p class="tagline">A TikTok-style live likes contest. Most likes wins.</p>
       <div class="howto">
-        <p>❤️ <b>Tap the balls</b> to catch likes. Keep tapping — if you stop, the set ends and your count banks.</p>
+        <p>👇 <b>Tap the hearts</b> to catch likes. Keep tapping — if you stop, the set ends and your count banks.</p>
         <p>💬 <b>Comment while you tap.</b> Fire a quick comment or type one — but don't stop liking.</p>
-        <p>⏱️ <b>Balls expire.</b> If one sits too long it pops and breaks your set.</p>
+        <p>⏱️ <b>Hearts expire.</b> If one sits too long it pops and breaks your set.</p>
         <p>🏆 <b>Clear the level</b> by hitting the like target and sending the comments in one set.</p>
       </div>
       <div id="levelGrid"></div>

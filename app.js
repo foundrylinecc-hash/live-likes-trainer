@@ -5,11 +5,12 @@
    Like a TikTok viewer contest: most likes wins.
 
    How it plays:
-   - Bouncing balls are the likes. Tap a ball to catch it (+1 like).
+   - Bouncing hearts are the likes (TikTok-style red/pink gradient hearts).
+     Tap a heart to catch it (+1 like).
    - A "set" is one continuous burst of liking. Keep tapping without
      stopping. If you stop tapping likes, the set ends, your count banks,
      and the next set starts from zero.
-   - A ball that sits untapped too long pops and breaks the set.
+   - A heart that sits untapped too long pops and breaks the set.
    - Clear a level by hitting the like target AND sending the comment
      target in ONE set. Clearing unlocks the next level.
    - High score = most likes in a single set, tracked per level.
@@ -20,7 +21,7 @@
 
 /* ---------------- Level tuning ----------------
    fingers: how many fingers the level is designed for.
-   balls:    how many balls bounce at once.
+   balls:    how many hearts bounce at once.
    speed:    ball speed in px per second.
    expireMs: how long a ball lives before it pops and breaks the set.
    targetLikes / targetComments: what one set must hit to clear the level.
@@ -40,15 +41,17 @@ const BALL_SIZE = 64;
 const RING_R = 32;                       // expiry ring radius (SVG units)
 const RING_C = 2 * Math.PI * RING_R;     // ring circumference
 
-/* Ball colours (CSS gradients). */
-const COLORS = [
-  "linear-gradient(135deg,#f43f5e,#fb7185)",
-  "linear-gradient(135deg,#8b5cf6,#c084fc)",
-  "linear-gradient(135deg,#0ea5e9,#38bdf8)",
-  "linear-gradient(135deg,#10b981,#34d399)",
-  "linear-gradient(135deg,#f59e0b,#fbbf24)",
-  "linear-gradient(135deg,#ec4899,#f472b6)",
-];
+/* TikTok-style heart (inline SVG, red/pink gradient from #ttHeartGrad in
+   index.html). One shared shape used for the bouncing hearts, the
+   floating "+1" hearts, and the HUD heart. No external image files. */
+const HEART_PATH =
+  "M36 58S16 46 16 30c0-7 5-12 11-12 4 0 7 2 9 5 2-3 5-5 9-5 6 0 11 5 11 12 0 16-20 28-20 28z";
+const heartSVG = (cls) =>
+  `<svg class="${cls}" viewBox="0 0 72 72" aria-hidden="true">` +
+  `<g transform="translate(36 36) scale(1.4) translate(-36 -36)">` +
+  `<path d="${HEART_PATH}" fill="url(#ttHeartGrad)"/>` +
+  `<ellipse cx="27" cy="24" rx="6" ry="3.5" fill="#fff" opacity="0.45" transform="rotate(-25 27 24)"/>` +
+  `</g></svg>`;
 
 /* Fake viewers for the comment feed. */
 const FAKE_NAMES = [
@@ -98,6 +101,7 @@ const ballsEl = $("balls");
 const floatLayer = $("floatLayer");
 const feedEl = $("feed");
 const setToast = $("setToast");
+const tapHint = $("tapHint");
 const setLikesEl = $("setLikes");
 const targetEl = $("targetText");
 const highScoreEl = $("highScore");
@@ -162,6 +166,7 @@ function showMenu() {
   cancelAnimationFrame(rafId);
   clearTimeout(feedTimer);
   clearBalls();
+  tapHint.style.display = "none";
   setActive = false;
   renderLevels();
   clearOverlay.classList.add("hidden");
@@ -184,15 +189,16 @@ function startLevel(l) {
   updateHUD();
   updateViewers();
 
-  // Fill the field with balls.
+  // Fill the field with hearts.
   for (let i = 0; i < LEVELS[l].balls; i++) spawnBall();
+  tapHint.style.display = "flex";
 
   // (Re)start the animation loop and the fake comment feed.
   cancelAnimationFrame(rafId);
   lastFrame = performance.now();
   rafId = requestAnimationFrame(loop);
   scheduleFeed();
-  addFeedItem("live", `You are LIVE — Level ${l}. Tap a ball to start your set!`, false);
+  addFeedItem("live", `You are LIVE — Level ${l}. Tap a heart to start your set!`, false);
 }
 
 function clearBalls() {
@@ -215,18 +221,17 @@ function spawnBall() {
     vy: Math.sin(angle) * speed,
     bornAt: performance.now(),
     lifetime: cfg.expireMs,
-    color: pick(COLORS),
     popped: false,
   };
 
   const el = document.createElement("div");
   el.className = "ball";
   el.innerHTML =
-    `<div class="ball-inner" style="background:${ball.color}">` +
+    `<div class="ball-inner">` +
     `<svg class="ring" viewBox="0 0 72 72">` +
     `<circle class="ring-bg" cx="36" cy="36" r="${RING_R}"></circle>` +
     `<circle class="ring-fg" cx="36" cy="36" r="${RING_R}"></circle>` +
-    `</svg><span class="heart">❤️</span></div>`;
+    `</svg>` + heartSVG("heart-svg") + `</div>`;
   // pointerdown (not click) so multi-touch registers each finger separately.
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -244,7 +249,7 @@ function spawnBall() {
 
 function removeBall(ball) {
   balls = balls.filter((b) => b !== ball);
-  // Keep the field full so the next set has balls to tap.
+  // Keep the field full so the next set has hearts to tap.
   setTimeout(() => {
     if (gameState === "playing" && balls.length < LEVELS[level].balls) spawnBall();
   }, 250);
@@ -260,6 +265,7 @@ function popBall(ball, clientX, clientY) {
   lastTapAt = performance.now();
 
   floatPlusOne(clientX, clientY);
+  spawnTapFinger(clientX, clientY);
   ball.el.classList.add("popping");
   setTimeout(() => ball.el.remove(), 220);
   removeBall(ball);
@@ -269,7 +275,7 @@ function popBall(ball, clientX, clientY) {
   checkClear();
 }
 
-/* A ball sat untapped past its lifetime. It pops and breaks the set. */
+/* A heart sat untapped past its lifetime. It pops and breaks the set. */
 function expireBall(ball) {
   if (ball.popped) return;
   ball.popped = true;
@@ -284,6 +290,7 @@ function startSet() {
   setActive = true;
   setLikes = 0;
   setComments = 0;
+  tapHint.style.display = "none";
   lastTapAt = performance.now();
   // Fresh expiry clock for every ball, so the set starts fair.
   const now = performance.now();
@@ -294,6 +301,7 @@ function startSet() {
 function endSet(reason) {
   if (!setActive) return;
   setActive = false;
+  tapHint.style.display = "flex";
 
   // Bank the score: high score is the most likes in a single set.
   const likes = setLikes;
@@ -304,7 +312,7 @@ function endSet(reason) {
 
   showToast(
     reason === "expired"
-      ? `A ball expired — set over. Banked ${likes} likes.`
+      ? `A heart expired — set over. Banked ${likes} likes.`
       : `Set over — banked ${likes} likes.`
   );
 
@@ -332,6 +340,7 @@ function clearLevel() {
   saveState();
 
   setActive = false;
+  tapHint.style.display = "none";
   gameState = "clear";
   cancelAnimationFrame(rafId);
   clearTimeout(feedTimer);
@@ -402,7 +411,7 @@ function updateMeter(now) {
   if (!setActive) {
     setMeter.style.width = "0%";
     setMeter.style.background = "#4ade80";
-    setMeterLabel.textContent = "tap a ball to start a set";
+    setMeterLabel.textContent = "tap a heart to start a set";
     return;
   }
   if (inputFocused) {
@@ -519,15 +528,30 @@ function showToast(msg) {
   toastTimer = setTimeout(() => { setToast.style.opacity = "0"; }, 2500);
 }
 
+/* TikTok-style floating like: a little gradient heart + "+1" that floats
+   up and fades, like the hearts floating up a live. */
 function floatPlusOne(clientX, clientY) {
   const area = playArea.getBoundingClientRect();
   const el = document.createElement("div");
   el.className = "float-one";
-  el.textContent = "+1 ❤️";
+  el.innerHTML = heartSVG("float-heart") + `<span>+1</span>`;
   el.style.left = `${clientX - area.left}px`;
   el.style.top = `${clientY - area.top}px`;
   floatLayer.appendChild(el);
-  setTimeout(() => el.remove(), 800);
+  setTimeout(() => el.remove(), 900);
+}
+
+/* Finger-tap indicator: a finger pressing the heart plus an expanding
+   ripple, spawned at the tap point on every caught like. */
+function spawnTapFinger(clientX, clientY) {
+  const area = playArea.getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = "tap-fx";
+  el.innerHTML = `<span class="tap-ripple"></span><span class="tap-finger">👇</span>`;
+  el.style.left = `${clientX - area.left}px`;
+  el.style.top = `${clientY - area.top}px`;
+  floatLayer.appendChild(el);
+  setTimeout(() => el.remove(), 450);
 }
 
 /* ---------------- Menu / clear buttons ---------------- */

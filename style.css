@@ -90,6 +90,14 @@ button { font-family: inherit; touch-action: manipulation; }
   font-weight: 700;
 }
 
+.set-likes-wrap { display: flex; align-items: center; gap: 8px; }
+
+.hud-heart {
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5));
+}
+
 .set-likes { font-size: 44px; font-weight: 900; line-height: 1; }
 
 .hs-value { font-size: 28px; font-weight: 800; text-align: right; }
@@ -127,6 +135,8 @@ button { font-family: inherit; touch-action: manipulation; }
 
 #balls { position: absolute; inset: 0; }
 
+#floatLayer { position: absolute; inset: 0; pointer-events: none; }
+
 .ball {
   position: absolute;
   left: 0;
@@ -141,24 +151,24 @@ button { font-family: inherit; touch-action: manipulation; }
 .ball-inner {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, .5),
-    inset 0 -6px 12px rgba(0, 0, 0, .25),
-    inset 0 6px 12px rgba(255, 255, 255, .25);
   position: relative;
 }
 
-.ball .heart {
-  font-size: 30px;
+/* TikTok-style heart (inline SVG, red/pink gradient). Gentle beat so the
+   hearts feel alive while they bounce. */
+.ball .heart-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4));
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .45));
+  animation: heartBeat 1.6s ease-in-out infinite;
 }
 
-/* Expiry ring around each ball. The foreground arc shrinks as time runs out. */
+@keyframes heartBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
+/* Expiry ring around each heart. The foreground arc shrinks as time runs out. */
 .ball .ring {
   position: absolute;
   inset: -5px;
@@ -186,15 +196,98 @@ button { font-family: inherit; touch-action: manipulation; }
 .float-one {
   position: absolute;
   transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
   font-weight: 900;
   font-size: 18px;
   color: #fb7185;
   pointer-events: none;
-  animation: floatUp .8s forwards;
+  animation: floatUp .9s forwards;
   text-shadow: 0 2px 6px rgba(0, 0, 0, .6);
 }
 
-@keyframes floatUp { to { transform: translate(-50%, -140%); opacity: 0; } }
+.float-one .float-heart {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5));
+}
+
+@keyframes floatUp {
+  0% { transform: translate(-50%, -50%) scale(.8); opacity: 0; }
+  15% { transform: translate(-50%, -70%) scale(1.05); opacity: 1; }
+  100% { transform: translate(-50%, -170%) scale(1); opacity: 0; }
+}
+
+/* Finger-tap indicator: a finger pressing the heart plus an expanding
+   ripple, spawned at the tap point on every caught like. */
+.tap-fx {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.tap-ripple {
+  position: absolute;
+  inset: 0;
+  border: 3px solid rgba(255, 255, 255, .8);
+  border-radius: 50%;
+  animation: tapRipple .4s ease-out forwards;
+}
+
+@keyframes tapRipple {
+  from { transform: scale(.4); opacity: .8; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+
+.tap-finger {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6));
+  animation: tapPress .4s ease-out forwards;
+}
+
+@keyframes tapPress {
+  0% { transform: translateY(-10px) scale(1.15); opacity: 0; }
+  30% { transform: translateY(0) scale(1); opacity: 1; }
+  70% { transform: translateY(3px) scale(.94); opacity: 1; }
+  100% { transform: translateY(3px) scale(.94); opacity: 0; }
+}
+
+/* Finger hint shown in the play area until a set starts. */
+#tapHint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fda4af;
+  font-weight: 800;
+  font-size: 15px;
+  pointer-events: none;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .7);
+  z-index: 4;
+}
+
+.tap-hint-finger {
+  font-size: 34px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6));
+  animation: hintBob 1s ease-in-out infinite;
+}
+
+@keyframes hintBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
 
 #setToast {
   position: absolute;

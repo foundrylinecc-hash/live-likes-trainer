@@ -2,15 +2,15 @@
 
 A social media live "likes" trainer. Like a TikTok viewer contest — most likes wins.
 
-Bouncing balls are the likes. Tap them to catch them. Keep tapping without stopping, and comment while you tap. If you stop, the set ends and your count banks. Balls that sit too long pop and break your set.
+Bouncing hearts are the likes — TikTok-style red/pink gradient hearts. Tap them to catch them. Keep tapping without stopping, and comment while you tap. If you stop, the set ends and your count banks. Hearts that sit too long pop and break your set. Every tap shows a finger pressing the heart, and caught likes float up as little hearts, just like a TikTok live.
 
 ## How to play
 
 1. **Pick a level.** Level 1 is one finger, Level 2 is two fingers, Level 3 is three, Level 4 is four. Clearing a level unlocks the next one. The finger count is the level's design, not a hard lock — each level's ball count, speed, and expiry are tuned so Level 1 is comfortable with one finger and Level 4 needs all four to keep up.
-2. **Tap the balls** to catch likes. Each tap is +1 like.
+2. **Tap the hearts** to catch likes. Each tap is +1 like — a finger presses the heart and a little heart floats up.
 3. **Keep tapping.** A set is one continuous burst of liking. Stop tapping for about 2.5 seconds and the set ends — your likes bank, and the next set starts from zero. The thin bar under your best score shows how much "keep tapping" time you have left.
 4. **Comment while you tap.** Fire a quick comment (🔥, "let's go", "W"…) with one finger while another finger keeps tapping likes — or type one in the comment box. Fake viewers are chatting in the feed the whole time.
-5. **Watch the balls expire.** The ring around each ball is its timer. If a ball sits untapped too long, it pops and breaks your set. Higher levels give you less time.
+5. **Watch the hearts expire.** The ring around each heart is its timer. If a heart sits untapped too long, it pops and breaks your set. Higher levels give you less time.
 6. **Clear the level** by hitting the like target **and** sending the comment target in a single set:
 
    | Level | Fingers | Like target | Comments to send |
@@ -31,6 +31,10 @@ No build step, no sign-in, no server. Just static files.
 - **On your phone or computer:** open `index.html` in any modern browser.
 - **On GitHub Pages:** push this folder to a repo, turn on Pages (Settings → Pages → deploy from branch), and open the link. Anyone with the link can play.
 
+## Visuals
+
+The hearts and finger are drawn with inline SVG and emoji — no external image files, so the game stays a single self-contained folder for GitHub Pages. The likes are TikTok-style red/pink gradient hearts (one shared SVG gradient), the expiry ring wraps each heart, and every tap spawns a finger-press indicator with a ripple at the tap point. Caught likes float up as little gradient hearts.
+
 ## Files
 
 - `index.html` — the page: live header, score HUD, play area, comment feed, comment controls, level select and level-clear screens.
@@ -44,6 +48,6 @@ Does pressing Enter in the comment box end the set on TikTok, the same way stopp
 
 ## Ideas for later
 
-- A pop sound when you catch a ball.
+- A pop sound when you catch a heart.
 - A "gift" or "follow" notification you have to acknowledge mid-set.
 - A timer / endurance mode: how long can you keep one set alive?

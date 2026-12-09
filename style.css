@@ -75,6 +75,20 @@ button { font-family: inherit; touch-action: manipulation; }
   font-weight: 700;
 }
 
+/* Music toggle (top bar): off is dim, on is the live pink. */
+#musicBtn {
+  background: #26262c;
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#musicBtn.on { background: #e11d48; }
+
 /* ---------- HUD ---------- */
 #hud {
   display: flex;
@@ -133,9 +147,239 @@ button { font-family: inherit; touch-action: manipulation; }
   border-bottom: 1px solid #1f1f24;
 }
 
-#balls { position: absolute; inset: 0; }
+#balls { position: absolute; inset: 0; z-index: 1; }
 
-#floatLayer { position: absolute; inset: 0; pointer-events: none; }
+#floatLayer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+
+/* ---------- Live background (Options A + C combined) ----------
+   The play area now looks like a real live: an animated streamer
+   silhouette in a room (A) plus live-UI distractions (C). The whole
+   layer is pointer-events: none and sits at z-index 0, below the
+   hearts, so it never blocks a tap. */
+#liveBg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Option A: the room the streamer is live from. */
+#liveBg .room {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #2a1e30 0%, #1a1420 55%, #100d14 100%);
+}
+
+#liveBg .ringlight {
+  position: absolute;
+  left: 50%;
+  top: 9%;
+  width: min(220px, 46%);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 5px solid rgba(255, 255, 255, .55);
+  box-shadow: 0 0 50px rgba(255, 180, 200, .25);
+  animation: ringPulse 4s ease-in-out infinite;
+}
+
+@keyframes ringPulse {
+  0%, 100% { box-shadow: 0 0 50px rgba(255, 180, 200, .25); }
+  50% { box-shadow: 0 0 85px rgba(255, 180, 200, .45); }
+}
+
+#liveBg .shelf {
+  position: absolute;
+  left: 7%;
+  top: 34%;
+  width: 22%;
+  height: 4px;
+  background: #332741;
+  border-radius: 2px;
+}
+
+#liveBg .shelf .book {
+  position: absolute;
+  bottom: 4px;
+  width: 10px;
+  background: #4a3550;
+  border-radius: 1px;
+}
+
+#liveBg .shelf .plant {
+  position: absolute;
+  bottom: 4px;
+  right: 2px;
+  width: 26px;
+  height: 26px;
+}
+
+#liveBg .lamp {
+  position: absolute;
+  right: 9%;
+  top: 24%;
+  width: 40px;
+  height: 70px;
+  text-align: center;
+}
+
+#liveBg .lamp .glow {
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 90px;
+  height: 90px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 90, .35), transparent 70%);
+}
+
+#liveBg .lamp .shade {
+  position: relative;
+  width: 34px;
+  height: 26px;
+  margin: 0 auto;
+  background: #c98f2e;
+  border-radius: 6px 6px 3px 3px;
+}
+
+#liveBg .lamp .stem {
+  width: 4px;
+  height: 34px;
+  background: #3a2f45;
+  margin: 0 auto;
+}
+
+#liveBg .streamer {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 76%;
+  transform: translateX(-50%);
+}
+
+#liveBg .fig-bob { animation: bob 3.2s ease-in-out infinite; }
+
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+#liveBg .head-nod {
+  animation: nod 2.6s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 200px 170px;
+}
+
+@keyframes nod { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2.5deg); } }
+
+#liveBg .arm {
+  animation: armWave 2.2s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 292px 280px;
+}
+
+@keyframes armWave { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+
+#liveBg .eq rect {
+  animation: eq 0.7s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+#liveBg .eq rect:nth-child(2) { animation-delay: .12s; }
+#liveBg .eq rect:nth-child(3) { animation-delay: .24s; }
+
+@keyframes eq { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+
+/* Option C: moody tint + bokeh over the room. Kept translucent so the
+   streamer and room still show through. */
+#liveBg .moody {
+  position: absolute;
+  inset: 0;
+  opacity: .45;
+  background:
+    radial-gradient(500px 300px at 70% 18%, rgba(124, 58, 237, .22), transparent 60%),
+    radial-gradient(400px 300px at 20% 82%, rgba(225, 29, 72, .18), transparent 60%);
+  animation: moodyPulse 6s ease-in-out infinite;
+}
+
+#liveBg .moody::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(8px 8px at 18% 30%, rgba(255, 255, 255, .14), transparent 70%),
+    radial-gradient(6px 6px at 78% 55%, rgba(255, 255, 255, .12), transparent 70%),
+    radial-gradient(10px 10px at 55% 72%, rgba(255, 255, 255, .10), transparent 70%),
+    radial-gradient(5px 5px at 35% 12%, rgba(255, 255, 255, .12), transparent 70%);
+}
+
+@keyframes moodyPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.16); } }
+
+/* Option C: streamer avatar chip in the corner of the play area. */
+#liveBg .avatar-chip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0, 0, 0, .55);
+  border-radius: 999px;
+  padding: 4px 10px 4px 4px;
+}
+
+#liveBg .avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f59e0b, #e11d48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 13px;
+  border: 2px solid #e11d48;
+}
+
+#liveBg .avatar-name { font-weight: 800; font-size: 13px; }
+#liveBg .avatar-live { font-size: 10px; font-weight: 900; background: #e11d48; border-radius: 4px; padding: 2px 5px; }
+
+/* Option C: gift emojis floating up the right side of the play area. */
+#liveBg #giftLayer { position: absolute; inset: 0; overflow: hidden; }
+
+#liveBg .gift-float {
+  position: absolute;
+  bottom: -30px;
+  font-size: 26px;
+  animation: giftUp 2.6s ease-out forwards;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6));
+}
+
+@keyframes giftUp {
+  0% { transform: translateY(0) scale(.8); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-420px) scale(1.1); opacity: 0; }
+}
+
+/* Option C: occasional alert banner near the top of the play area. */
+#liveBg #alertBanner {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: rgba(20, 20, 28, .92);
+  border: 1px solid #f59e0b;
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  opacity: 0;
+  white-space: nowrap;
+  transition: opacity .25s, transform .25s;
+}
+
+#liveBg #alertBanner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* Slash trail canvas (Slice Mode): the swipe's glowing slash, drawn in JS. */
 #slashCanvas {
@@ -312,6 +556,7 @@ button { font-family: inherit; touch-action: manipulation; }
   pointer-events: none;
   opacity: 0;
   transition: opacity .3s;
+  z-index: 6;
 }
 
 /* ---------- Comment feed ---------- */

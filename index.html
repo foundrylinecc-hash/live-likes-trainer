@@ -23,6 +23,7 @@
       <div class="live-badge"><span class="live-dot"></span>LIVE</div>
       <div class="viewers">👁 <span id="viewerCount">0</span></div>
       <div class="level-badge" id="levelBadge"><span id="levelBadgeLabel">Level</span> <span id="levelNum">1</span></div>
+      <button id="musicBtn" type="button" aria-pressed="false" title="Music on/off">🔇</button>
       <button id="menuBtnTop" type="button">Menu</button>
     </header>
 
@@ -48,6 +49,49 @@
 
     <!-- Play area: the hearts bounce here -->
     <main id="playArea" aria-label="Tap the hearts to like">
+      <!-- Live background (Options A + C combined): an animated streamer
+           silhouette in a room, plus live-UI distractions. Pure
+           decoration — pointer-events: none, so it never blocks a tap,
+           and it never touches any score. -->
+      <div id="liveBg" aria-hidden="true">
+        <div class="room">
+          <div class="ringlight"></div>
+          <div class="shelf">
+            <span class="book" style="left:2px;height:16px;"></span>
+            <span class="book" style="left:14px;height:20px;background:#5b3a4e;"></span>
+            <span class="book" style="left:26px;height:14px;background:#3a4a3a;"></span>
+            <svg class="plant" viewBox="0 0 26 26" aria-hidden="true">
+              <path d="M13 26 C13 16 8 10 3 8 C8 8 12 12 13 16 C14 12 18 8 23 8 C18 10 13 16 13 26 Z" fill="#2f5d3a"/>
+            </svg>
+          </div>
+          <div class="lamp"><div class="glow"></div><div class="shade"></div><div class="stem"></div></div>
+          <svg class="streamer" viewBox="0 0 400 420" aria-hidden="true">
+            <g class="fig-bob">
+              <g class="head-nod">
+                <circle cx="200" cy="122" r="50" fill="#17171f"/>
+                <path d="M152 118 C152 78 174 58 200 58 C226 58 248 78 248 118 C240 96 222 84 200 84 C178 84 160 96 152 118 Z" fill="#0b0b10"/>
+              </g>
+              <rect x="188" y="168" width="24" height="34" fill="#17171f"/>
+              <path d="M58 420 C66 306 118 238 200 238 C282 238 334 306 342 420 Z" fill="#17171f"/>
+              <g class="arm">
+                <path d="M292 280 C318 250 336 224 344 196" stroke="#17171f" stroke-width="26" stroke-linecap="round" fill="none"/>
+                <circle cx="344" cy="196" r="14" fill="#17171f"/>
+              </g>
+            </g>
+            <line x1="200" y1="420" x2="200" y2="332" stroke="#2a2a33" stroke-width="6"/>
+            <circle cx="200" cy="318" r="16" fill="#23232c" stroke="#3a3a44" stroke-width="2"/>
+            <g class="eq" fill="#fb7185">
+              <rect x="226" y="300" width="5" height="22" rx="2"/>
+              <rect x="235" y="296" width="5" height="26" rx="2"/>
+              <rect x="244" y="302" width="5" height="20" rx="2"/>
+            </g>
+          </svg>
+        </div>
+        <div class="moody"></div>
+        <div class="avatar-chip"><span class="avatar">DJ</span><span class="avatar-name">@dj_live</span><span class="avatar-live">LIVE</span></div>
+        <div id="giftLayer"></div>
+        <div id="alertBanner"></div>
+      </div>
       <div id="balls"></div>
       <canvas id="slashCanvas"></canvas>
       <div id="floatLayer"></div>
@@ -87,6 +131,7 @@
         <p>👇 <b>Tap the hearts</b> to catch likes. A tap busts a cluster — hearts stacked or lined up near your tap pop together.</p>
         <p>❤️ <b>Two scores, like the real contest.</b> TOTAL LIKES is your real score — it only goes up and it clears the level. COMBO is your current unbroken run (x1, x2, x3…) — stop tapping for about 2.5 seconds and it fades, but your total likes are never lost.</p>
         <p>💬 <b>Comment while you tap.</b> Fire a quick comment or type one — commenting never breaks your streak.</p>
+        <p>🎵 <b>Music:</b> tap the ♫ button up top for a little background loop — it's generated in your browser, no files, no downloads. Tap it again to mute.</p>
         <p>⏱️ <b>Hearts expire.</b> If one sits too long it pops and breaks your combo — your total is safe.</p>
         <p>🏆 <b>Clear the level</b> by hitting the like target and sending the comments. Your totals count across the whole level, like TikTok's Live Month contests.</p>
       </div>

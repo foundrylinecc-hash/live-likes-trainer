@@ -42,12 +42,19 @@ No build step, no sign-in, no server. Just static files.
 
 The hearts and finger are drawn with inline SVG and emoji — no external image files, so the game stays a single self-contained folder for GitHub Pages. The likes are TikTok-style red/pink gradient hearts (one shared SVG gradient), the expiry ring wraps each heart, and every tap spawns a finger-press indicator with a ripple at the tap point. Caught likes float up as little gradient hearts. In Slice Mode, swipes leave a glowing slash trail (pink glow, white core) drawn on a canvas over the play area.
 
+The play area looks like a real live now (Options A + C combined): an animated streamer silhouette bobs, nods, and gestures behind the hearts, with a pulsing ring light, a shelf, and a lamp — and live-UI distractions keep pulling your eye away: a @dj_live avatar chip in the corner, gift emojis floating up the side, and occasional alert banners. The background never blocks a tap and never touches any score. The game's own comment feed and viewer count cover the scrolling feed and the jumping viewers.
+
 ## Files
 
 - `index.html` — the page: live header, score HUD, play area, comment feed, comment controls, level select and level-clear screens.
 - `style.css` — all the styling, mobile-first.
 - `app.js` — all the game logic, commented so you can follow it.
 - `README.md` — this file.
+- `background-options.html` — the demo page used to pick the live background style (Options A, B, C). Not part of the game itself.
+
+## Music
+
+Tap the ♫ button in the top bar for a background loop — upbeat, 112 BPM, C–Am–F–G with a soft chord pad, a bass line, a kick and hat, and a little pentatonic lead. It's generated live in your browser with the Web Audio API: no audio files, no external assets, no copyrighted music. It starts only when you tap the button (phones block autoplay otherwise), and the same toggle mutes it — it works in Trainer and Slice Mode, and your preference saves on your device. Catching a heart also plays a short, quiet pop blip.
 
 ## Resolved: Enter and commenting
 
@@ -55,6 +62,5 @@ Pressing Enter in the comment box just sends the comment — it never touches yo
 
 ## Ideas for later
 
-- A pop sound when you catch a heart.
 - A "gift" or "follow" notification you have to acknowledge mid-combo.
 - A timer / endurance mode: how long can you keep one combo alive?

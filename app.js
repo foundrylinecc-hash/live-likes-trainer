@@ -27,6 +27,13 @@
 
    Everything runs in the browser. No sign-in, no server.
    Scores save in localStorage on this device.
+
+   Music is generated in code with the Web Audio API — a small
+   step-sequencer loop (chord pad + bass + kick/hat + lead), plus a
+   quiet pop blip when a heart is caught. No audio files, no
+   external assets, no copyrighted music. It starts only from the
+   ♫ toggle in the top bar (mobile browsers block autoplay), and
+   the toggle works in both modes.
    ========================================================================== */
 
 /* ---------------- Level tuning ----------------
@@ -143,6 +150,9 @@ const levelBadgeLabel = $("levelBadgeLabel");
 const tapHintText = $("tapHintText");
 const slashCanvas = $("slashCanvas");
 const slashCtx = slashCanvas.getContext("2d");
+const giftLayer = $("giftLayer");
+const alertBanner = $("alertBanner");
+const musicBtn = $("musicBtn");
 
 /* ---------------- Game state ---------------- */
 let gameState = "menu";      // "menu" | "playing" | "clear"
@@ -433,6 +443,7 @@ function popBall(ball, clientX, clientY) {
     removeBall(b);
   }
 
+  playPop(); // one quiet pop per tap, even if a cluster pops
   updateHUD();
   updateViewers();
   checkClear();
@@ -482,6 +493,7 @@ function sliceBall(ball) {
   ball.el.classList.add("popping");
   setTimeout(() => ball.el.remove(), 220);
   removeBall(ball);
+  playPop(); // throttled inside, so fast slicing stays one pop per beat
   if (sliceScore > sliceBest) {
     sliceBest = sliceScore;
     saveState();
@@ -751,6 +763,42 @@ setInterval(() => {
   updateViewers();
 }, 1000);
 
+/* ---------------- Live background (Options A + C) ----------------
+   The play area looks like a real live now: an animated streamer
+   silhouette in a room (A) plus live-UI distractions (C) — a
+   streamer avatar chip, gift emojis floating up the side, and
+   occasional alert banners. Pure decoration: the layer is
+   pointer-events: none and never touches any score. The game's
+   own comment feed (below the play area) and the top-bar viewer
+   count already cover the scrolling feed and the jumping viewer
+   count, so those aren't duplicated here. */
+const GIFT_EMOJIS = ["🎁", "🌹", "💎", "⭐", "🔥", "💖"];
+const LIVE_ALERTS = [
+  "🎉 New follower: @mia",
+  "🔥 1,000 likes reached!",
+  "💬 @kai: this is so good",
+  "⭐ @zoe became a top fan",
+];
+
+/* A gift emoji floats up the right side of the play area. */
+setInterval(() => {
+  if (gameState !== "playing" || !giftLayer) return;
+  const el = document.createElement("span");
+  el.className = "gift-float";
+  el.textContent = GIFT_EMOJIS[Math.floor(Math.random() * GIFT_EMOJIS.length)];
+  el.style.left = `${58 + Math.random() * 36}%`;
+  giftLayer.appendChild(el);
+  setTimeout(() => el.remove(), 2700);
+}, 1300);
+
+/* An alert banner pops up near the top of the play area now and then. */
+setInterval(() => {
+  if (gameState !== "playing" || !alertBanner) return;
+  alertBanner.textContent = LIVE_ALERTS[Math.floor(Math.random() * LIVE_ALERTS.length)];
+  alertBanner.classList.add("show");
+  setTimeout(() => alertBanner.classList.remove("show"), 2400);
+}, 6000);
+
 /* ---------------- Comments ---------------- */
 function addFeedItem(name, msg, isYou) {
   const item = document.createElement("div");
@@ -866,6 +914,225 @@ window.addEventListener("resize", () => {
   }
   sizeSlashCanvas();
 });
+
+/* ---------------- Music (Web Audio, generated in code) ----------------
+   No audio files, no external assets, no copyrighted music. A small
+   step-sequencer loop at 112 BPM (C–Am–F–G, 4 bars of 8th notes):
+   a soft chord pad, a bass line, a kick on the quarters, a hat on
+   the offbeats, and a simple pentatonic lead. It sits behind the
+   gameplay at a modest volume — it never drives the game.
+
+   Mobile browsers block autoplay, so music starts only from a user
+   gesture: the ♫ toggle in the top bar. The toggle lives in the top
+   bar (not inside a mode), so it works in Trainer and Slice Mode
+   alike, and the loop keeps playing across mode switches. The
+   preference saves in localStorage; on the next visit it arms a
+   one-time tap listener, since audio still can't start without a
+   gesture. The pop blip (playPop) is the catch sound — short and
+   quiet, throttled so a cluster tap or a fast swipe is one pop. */
+
+const MUSIC_BPM = 112;
+const STEP_DUR = 60 / MUSIC_BPM / 2; // one 8th note, in seconds
+const STEPS_PER_LOOP = 32;            // 4 bars x 8 eighth notes
+
+const NOTE_FREQ = {
+  B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25,
+  F5: 698.46, G5: 783.99, A5: 880.00,
+};
+
+/* One chord per bar: bass root + pad tones. */
+const CHORDS = [
+  { bass: 130.81, pad: [261.63, 329.63, 392.00] }, // C
+  { bass: 110.00, pad: [220.00, 261.63, 329.63] }, // Am
+  { bass: 87.31,  pad: [174.61, 220.00, 261.63] }, // F
+  { bass: 98.00,  pad: [196.00, 246.94, 293.66] }, // G
+];
+
+/* The lead line, one entry per 8th-note step (null = rest). */
+const MELODY = [
+  "E5", null, "G5", null, "A5", "G5", "E5", null, // C
+  "E5", null, "C5", null, "D5", "E5", "C5", null, // Am
+  "F5", null, "A5", null, "G5", "A5", "F5", null, // F
+  "G5", null, "D5", null, "E5", "D5", "B4", null, // G
+];
+
+let audioCtx = null;
+let musicBus = null;  // gain for the music loop (modest by design)
+let sfxBus = null;    // gain for the pop blip
+let noiseBuf = null;  // white-noise buffer for the hat
+let musicOn = false;
+let musicTimer = null;
+let nextStepTime = 0;
+let currentStep = 0;
+let lastPopAt = 0;
+
+/* Create (or resume) the AudioContext. Must be called from a user
+   gesture the first time — mobile browsers block it otherwise. */
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    audioCtx = new AC();
+    musicBus = audioCtx.createGain();
+    musicBus.gain.value = 0.16;
+    musicBus.connect(audioCtx.destination);
+    sfxBus = audioCtx.createGain();
+    sfxBus.gain.value = 0.10;
+    sfxBus.connect(audioCtx.destination);
+    noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return true;
+}
+
+/* One oscillator note with a quick attack and an exponential fade. */
+function tone(freq, t, dur, type, vol, dest) {
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g);
+  g.connect(dest);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
+}
+
+/* Kick: a sine that drops from 150 Hz to 45 Hz. */
+function kick(t) {
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(150, t);
+  osc.frequency.exponentialRampToValueAtTime(45, t + 0.11);
+  g.gain.setValueAtTime(0.5, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+  osc.connect(g);
+  g.connect(musicBus);
+  osc.start(t);
+  osc.stop(t + 0.16);
+}
+
+/* Hat: a short burst of high-passed white noise. */
+function hat(t) {
+  const src = audioCtx.createBufferSource();
+  src.buffer = noiseBuf;
+  const hp = audioCtx.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 7000;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+  src.connect(hp);
+  hp.connect(g);
+  g.connect(musicBus);
+  src.start(t);
+  src.stop(t + 0.05);
+}
+
+/* Schedule one 8th-note step of the loop at time t. */
+function scheduleStep(step, t) {
+  const bar = Math.floor(step / 8); // 0..3
+  const inBar = step % 8;
+  const chord = CHORDS[bar];
+  if (inBar === 0) {
+    // Chord pad for the whole bar (soft, long) + bass on the downbeat.
+    for (const f of chord.pad) tone(f, t, STEP_DUR * 8, "triangle", 0.045, musicBus);
+    tone(chord.bass, t, STEP_DUR * 2.2, "sine", 0.22, musicBus);
+  }
+  if (inBar === 4) tone(chord.bass, t, STEP_DUR * 2.2, "sine", 0.18, musicBus);
+  if (inBar % 2 === 0) kick(t); // kick on the quarter notes
+  if (inBar % 2 === 1) hat(t);  // hat on the offbeat 8ths
+  const m = MELODY[step];
+  if (m) tone(NOTE_FREQ[m], t, STEP_DUR * 0.95, "triangle", 0.11, musicBus);
+}
+
+/* Lookahead scheduler: keep ~0.12s of notes queued ahead of time. */
+function musicScheduler() {
+  if (!audioCtx || !musicOn) return;
+  while (nextStepTime < audioCtx.currentTime + 0.12) {
+    scheduleStep(currentStep, nextStepTime);
+    nextStepTime += STEP_DUR;
+    currentStep = (currentStep + 1) % STEPS_PER_LOOP;
+  }
+}
+
+function startMusic() {
+  if (!ensureAudio()) return;
+  if (musicTimer) return;
+  currentStep = 0;
+  nextStepTime = audioCtx.currentTime + 0.06;
+  musicTimer = setInterval(musicScheduler, 25);
+  musicScheduler();
+}
+
+function stopMusic() {
+  if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
+}
+
+/* The catch sound: a short sine blip that rises 700 → 1150 Hz.
+   Throttled to one pop per 45 ms, so a cluster tap or a fast swipe
+   is a single pop, not a burst. Silent until audio exists (music
+   doesn't have to be on — the toggle is what unlocks the context). */
+function playPop() {
+  if (!audioCtx || audioCtx.state !== "running") return;
+  const now = performance.now();
+  if (now - lastPopAt < 45) return;
+  lastPopAt = now;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(700, t);
+  osc.frequency.exponentialRampToValueAtTime(1150, t + 0.06);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(1, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  osc.connect(g);
+  g.connect(sfxBus);
+  osc.start(t);
+  osc.stop(t + 0.1);
+}
+
+/* The toggle: ♫ on, 🔇 off. Persists the preference. */
+function setMusic(on, { save = true } = {}) {
+  musicOn = on;
+  if (save) {
+    try { localStorage.setItem("llt.musicOn", on ? "1" : "0"); } catch (e) { /* no-op */ }
+  }
+  musicBtn.textContent = on ? "♫" : "🔇";
+  musicBtn.classList.toggle("on", on);
+  musicBtn.setAttribute("aria-pressed", String(on));
+  if (on) startMusic(); else stopMusic();
+}
+
+musicBtn.addEventListener("click", () => {
+  if (!ensureAudio()) return;
+  setMusic(!musicOn);
+});
+
+/* Restore the music preference. Audio still can't start until a user
+   gesture, so if the preference is on, arm a one-time tap listener
+   that starts the loop on the first tap anywhere. */
+let musicPrefOn = false;
+try { musicPrefOn = localStorage.getItem("llt.musicOn") === "1"; } catch (e) { /* no-op */ }
+if (musicPrefOn) {
+  musicBtn.textContent = "♫";
+  musicBtn.classList.add("on");
+  musicBtn.setAttribute("aria-pressed", "true");
+  const armMusic = () => {
+    document.removeEventListener("pointerdown", armMusic);
+    if (musicPrefOn && !musicOn) setMusic(true, { save: false });
+  };
+  document.addEventListener("pointerdown", armMusic);
+}
 
 /* ---------------- Boot ---------------- */
 loadState();

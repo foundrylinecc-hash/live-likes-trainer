@@ -6,7 +6,10 @@
 
    How it plays:
    - Bouncing hearts are the likes (TikTok-style red/pink gradient hearts).
-     Tap a heart to catch it (+1 like).
+     Tap a heart to catch it (+1 like). A tap also busts any other
+     hearts clustered near the tap point, so a lined-up or stacked
+     bunch pops in one tap — no waiting for overlapping hearts to
+     separate. TikTok likes are taps, not swipes, so there's no swipe.
    - A "set" is one continuous burst of liking. Keep tapping without
      stopping. If you stop tapping likes, the set ends, your count banks,
      and the next set starts from zero.
@@ -255,20 +258,50 @@ function removeBall(ball) {
   }, 250);
 }
 
-/* Tap a ball: +1 like, pop animation, replacement spawns. */
+/* A tap busts a cluster: hearts whose center is within this many px
+   of the tap point pop along with the heart you tapped. */
+const CLUSTER_RADIUS = 50;
+
+/* Tap a heart: +1 like per heart caught, pop animation, replacements
+   spawn. The tap catches the heart you tapped PLUS any other hearts
+   whose center is within CLUSTER_RADIUS of the tap point, so a
+   lined-up or stacked bunch pops in one tap and a lone heart pops
+   alone. No waiting for overlapping hearts to separate — and no
+   swipe: TikTok likes are taps. */
 function popBall(ball, clientX, clientY) {
   if (gameState !== "playing" || ball.popped) return;
-  ball.popped = true;
 
   if (!setActive) startSet();
-  setLikes++;
-  lastTapAt = performance.now();
 
-  floatPlusOne(clientX, clientY);
-  spawnTapFinger(clientX, clientY);
-  ball.el.classList.add("popping");
-  setTimeout(() => ball.el.remove(), 220);
-  removeBall(ball);
+  // The tap point, in play-area coordinates.
+  const area = playArea.getBoundingClientRect();
+  const tx = clientX - area.left;
+  const ty = clientY - area.top;
+
+  // The tapped heart, plus every other live heart clustered near
+  // the tap point.
+  const cluster = [ball];
+  for (const b of [...balls]) {
+    if (b === ball || b.popped) continue;
+    const cx = b.x + BALL_SIZE / 2;
+    const cy = b.y + BALL_SIZE / 2;
+    if (Math.hypot(cx - tx, cy - ty) <= CLUSTER_RADIUS) cluster.push(b);
+  }
+
+  for (const b of cluster) {
+    if (b.popped) continue;
+    b.popped = true;
+    setLikes++;
+    lastTapAt = performance.now();
+    // Float +1 and finger at each heart's own center.
+    const cx = area.left + b.x + BALL_SIZE / 2;
+    const cy = area.top + b.y + BALL_SIZE / 2;
+    floatPlusOne(cx, cy);
+    spawnTapFinger(cx, cy);
+    b.el.classList.add("popping");
+    setTimeout(() => b.el.remove(), 220);
+    removeBall(b);
+  }
 
   updateHUD();
   updateViewers();

@@ -2,12 +2,12 @@
 
 A social media live "likes" trainer. Like a TikTok viewer contest — most likes wins.
 
-Bouncing hearts are the likes — TikTok-style red/pink gradient hearts. Tap them to catch them. Keep tapping without stopping, and comment while you tap. If you stop, the set ends and your count banks. Hearts that sit too long pop and break your set. Every tap shows a finger pressing the heart, and caught likes float up as little hearts, just like a TikTok live.
+Bouncing hearts are the likes — TikTok-style red/pink gradient hearts. Tap them to catch them: a tap busts a cluster, so hearts stacked or lined up near your tap pop together and a lone heart pops alone. Keep tapping without stopping, and comment while you tap. If you stop, the set ends and your count banks. Hearts that sit too long pop and break your set. Every tap shows a finger pressing the heart, and caught likes float up as little hearts, just like a TikTok live.
 
 ## How to play
 
 1. **Pick a level.** Level 1 is one finger, Level 2 is two fingers, Level 3 is three, Level 4 is four. Clearing a level unlocks the next one. The finger count is the level's design, not a hard lock — each level's ball count, speed, and expiry are tuned so Level 1 is comfortable with one finger and Level 4 needs all four to keep up.
-2. **Tap the hearts** to catch likes. Each tap is +1 like — a finger presses the heart and a little heart floats up.
+2. **Tap the hearts** to catch likes. Each heart caught is +1 like — a finger presses the heart and a little heart floats up. A tap busts a cluster: any hearts within about 50px of your tap pop along with the one you tapped, so a stacked or lined-up bunch clears in one tap and a lone heart pops alone. No swiping — TikTok likes are taps.
 3. **Keep tapping.** A set is one continuous burst of liking. Stop tapping for about 2.5 seconds and the set ends — your likes bank, and the next set starts from zero. The thin bar under your best score shows how much "keep tapping" time you have left.
 4. **Comment while you tap.** Fire a quick comment (🔥, "let's go", "W"…) with one finger while another finger keeps tapping likes — or type one in the comment box. Fake viewers are chatting in the feed the whole time.
 5. **Watch the hearts expire.** The ring around each heart is its timer. If a heart sits untapped too long, it pops and breaks your set. Higher levels give you less time.

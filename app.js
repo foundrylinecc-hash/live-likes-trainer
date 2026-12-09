@@ -4,19 +4,23 @@
    Live Likes Trainer — a social media live "likes" trainer.
    Like a TikTok viewer contest: most likes wins.
 
-   How it plays:
-   - Bouncing hearts are the likes (TikTok-style red/pink gradient hearts).
+   Two modes:
+   - Trainer (default): true to TikTok — likes are taps, not swipes.
      Tap a heart to catch it (+1 like). A tap also busts any other
      hearts clustered near the tap point, so a lined-up or stacked
-     bunch pops in one tap — no waiting for overlapping hearts to
-     separate. TikTok likes are taps, not swipes, so there's no swipe.
-   - A "set" is one continuous burst of liking. Keep tapping without
-     stopping. If you stop tapping likes, the set ends, your count banks,
-     and the next set starts from zero.
-   - A heart that sits untapped too long pops and breaks the set.
-   - Clear a level by hitting the like target AND sending the comment
-     target in ONE set. Clearing unlocks the next level.
-   - High score = most likes in a single set, tracked per level.
+     bunch pops in one tap. A "set" is one continuous burst of liking;
+     stop tapping and the set ends and banks. Clear a level by hitting
+     the like target AND sending the comment target in ONE set.
+   - Slice Mode: a fun arcade extra. Swipe across the hearts to slice
+     them — every heart your swipe touches pops (+1 each). No sets,
+     no levels, no comments; just slice as many as you can and beat
+     your best. (Deliberately not named after a certain fruit-slicing
+     game — that name is trademarked.)
+
+   A heart that sits untapped too long pops. In Trainer it breaks the
+   set; in Slice Mode it just pops.
+   High score = most likes in a single set, tracked per level (Trainer);
+   Slice Mode keeps its own separate best run.
 
    Everything runs in the browser. No sign-in, no server.
    Scores save in localStorage on this device.
@@ -39,6 +43,14 @@ const LEVELS = {
 
 /* Stop tapping likes for this long and the set ends. */
 const IDLE_LIMIT_MS = 2500;
+
+/* ---------------- Slice Mode tuning ----------------
+   A fun arcade extra: swipe to slice hearts. Generous 8-second
+   expiry so it feels fun, not punishing. No levels, no sets,
+   no comments — just a running slice count and a separate best. */
+const SLICE_CFG = { balls: 5, speed: 210, expireMs: 8000 };
+const SLICE_HIT = 40;    // px from a heart's center to the swipe path
+const TRAIL_MS = 350;    // how long a slash trail segment stays visible
 
 const BALL_SIZE = 64;
 const RING_R = 32;                       // expiry ring radius (SVG units)
@@ -75,6 +87,7 @@ const FAKE_MSGS = [
 let highScores = { 1: 0, 2: 0, 3: 0, 4: 0 };   // best single set, per level
 let unlocked = 1;                                // highest level available
 let cleared = {};                                // { level: true }
+let sliceBest = 0;                               // best Slice Mode run (separate)
 
 function loadState() {
   try {
@@ -82,10 +95,12 @@ function loadState() {
     highScores = { 1: 0, 2: 0, 3: 0, 4: 0, ...hs };
     unlocked = parseInt(localStorage.getItem("llt.unlocked") || "1", 10) || 1;
     cleared = JSON.parse(localStorage.getItem("llt.cleared") || "{}");
+    sliceBest = parseInt(localStorage.getItem("llt.sliceBest") || "0", 10) || 0;
   } catch (e) {
     highScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
     unlocked = 1;
     cleared = {};
+    sliceBest = 0;
   }
 }
 
@@ -94,6 +109,7 @@ function saveState() {
     localStorage.setItem("llt.highScores", JSON.stringify(highScores));
     localStorage.setItem("llt.unlocked", String(unlocked));
     localStorage.setItem("llt.cleared", JSON.stringify(cleared));
+    localStorage.setItem("llt.sliceBest", String(sliceBest));
   } catch (e) { /* storage unavailable (private mode) — game still plays */ }
 }
 
@@ -115,10 +131,22 @@ const levelNumEl = $("levelNum");
 const commentInput = $("commentInput");
 const menuOverlay = $("menuOverlay");
 const clearOverlay = $("clearOverlay");
+const feedWrap = $("feedWrap");
+const controlsEl = $("controls");
+const setLabelEl = $("setLabel");
+const setMeterWrap = $("setMeterWrap");
+const levelBadge = $("levelBadge");
+const levelBadgeLabel = $("levelBadgeLabel");
+const tapHintText = $("tapHintText");
+const slashCanvas = $("slashCanvas");
+const slashCtx = slashCanvas.getContext("2d");
 
 /* ---------------- Game state ---------------- */
 let gameState = "menu";      // "menu" | "playing" | "clear"
+let mode = "trainer";        // "trainer" | "slice" — Trainer is the default
+let menuMode = "trainer";    // which tab the menu is showing
 let level = 1;
+let sliceScore = 0;          // hearts sliced in the current Slice Mode run
 let balls = [];              // live ball objects
 let ballSeq = 0;
 let setActive = false;       // is a set currently running?
@@ -132,6 +160,8 @@ let rafId = null;
 let lastFrame = 0;
 let feedTimer = null;
 let toastTimer = null;
+let swipePointers = new Map(); // pointerId -> {x, y} of active Slice Mode swipes
+let trailSegments = [];        // {x1, y1, x2, y2, bornAt} slash trail pieces
 
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -169,16 +199,46 @@ function showMenu() {
   cancelAnimationFrame(rafId);
   clearTimeout(feedTimer);
   clearBalls();
+  swipePointers.clear();
+  clearTrail();
   tapHint.style.display = "none";
   setActive = false;
+  menuMode = mode; // open the menu on the mode you were just playing
   renderLevels();
+  renderMenuMode();
+  updateModeUI();
   clearOverlay.classList.add("hidden");
   menuOverlay.classList.remove("hidden");
 }
 
+/* Menu mode tabs: Trainer shows the level grid, Slice Mode shows the
+   slice panel with its own best score and a Start button. */
+function renderMenuMode() {
+  const isSlice = menuMode === "slice";
+  $("modeTrainerBtn").classList.toggle("active", !isSlice);
+  $("modeSliceBtn").classList.toggle("active", isSlice);
+  $("howtoTrainer").classList.toggle("hidden", isSlice);
+  $("levelGrid").classList.toggle("hidden", isSlice);
+  $("howtoSlice").classList.toggle("hidden", !isSlice);
+  $("slicePanel").classList.toggle("hidden", !isSlice);
+  if (isSlice) $("sliceBestMenu").textContent = sliceBest;
+}
+
+$("modeTrainerBtn").addEventListener("click", () => {
+  menuMode = "trainer";
+  renderMenuMode();
+});
+$("modeSliceBtn").addEventListener("click", () => {
+  menuMode = "slice";
+  renderMenuMode();
+});
+$("startSliceBtn").addEventListener("click", startSlice);
+
 /* ---------------- Starting a level ---------------- */
 function startLevel(l) {
   level = l;
+  mode = "trainer";
+  menuMode = "trainer";
   clearBalls();
   setActive = false;
   setLikes = 0;
@@ -188,7 +248,7 @@ function startLevel(l) {
   gameState = "playing";
   menuOverlay.classList.add("hidden");
   clearOverlay.classList.add("hidden");
-  levelNumEl.textContent = l;
+  updateModeUI();
   updateHUD();
   updateViewers();
 
@@ -204,6 +264,62 @@ function startLevel(l) {
   addFeedItem("live", `You are LIVE — Level ${l}. Tap a heart to start your set!`, false);
 }
 
+/* ---------------- Slice Mode ----------------
+   Fun arcade extra: swipe to slice hearts. No sets, no levels,
+   no comments — a running slice count and a separate best score.
+   The feed and comment controls hide so the play area is bigger. */
+function startSlice() {
+  mode = "slice";
+  menuMode = "slice";
+  clearBalls();
+  setActive = false;
+  setLikes = 0;
+  setComments = 0;
+  sliceScore = 0;
+  gameState = "playing";
+  menuOverlay.classList.add("hidden");
+  clearOverlay.classList.add("hidden");
+  updateModeUI();
+  updateSliceHUD();
+
+  for (let i = 0; i < SLICE_CFG.balls; i++) spawnBall();
+  tapHint.style.display = "flex";
+
+  swipePointers.clear();
+  clearTrail();
+  sizeSlashCanvas();
+
+  cancelAnimationFrame(rafId);
+  lastFrame = performance.now();
+  rafId = requestAnimationFrame(loop);
+}
+
+/* Mode-dependent chrome: top-bar badge, HUD labels, set meter, feed
+   and comment controls, tap-hint text. Trainer restores everything
+   to the live-stream layout; Slice Mode hides the feed, the comment
+   controls, and the set meter for a bigger swipe area. */
+function updateModeUI() {
+  const isSlice = mode === "slice";
+  levelBadgeLabel.textContent = isSlice ? "Slice" : "Level";
+  levelNumEl.textContent = isSlice ? "Mode" : String(level);
+  setLabelEl.textContent = isSlice ? "SLICED" : "SET LIKES";
+  setMeterWrap.style.display = isSlice ? "none" : "";
+  feedWrap.style.display = isSlice ? "none" : "";
+  controlsEl.style.display = isSlice ? "none" : "";
+  tapHintText.textContent = isSlice
+    ? "swipe to slice the hearts"
+    : "tap a heart to start";
+}
+
+/* Slice Mode HUD: running slice count, separate best, fun viewer count. */
+function updateSliceHUD() {
+  setLikesEl.textContent = sliceScore;
+  highScoreEl.textContent = sliceBest;
+  targetEl.textContent = "Swipe to slice — no sets, just slice!";
+  targetEl.classList.remove("done");
+  viewerCountEl.textContent = 50 + sliceScore * 2;
+}
+
 function clearBalls() {
   for (const b of balls) b.el.remove();
   balls = [];
@@ -213,7 +329,7 @@ function clearBalls() {
 function spawnBall() {
   const area = playArea.getBoundingClientRect();
   if (area.width < BALL_SIZE + 10 || area.height < BALL_SIZE + 10) return;
-  const cfg = LEVELS[level];
+  const cfg = mode === "slice" ? SLICE_CFG : LEVELS[level];
   const angle = Math.random() * Math.PI * 2;
   const speed = cfg.speed * (0.8 + Math.random() * 0.4);
   const ball = {
@@ -238,6 +354,9 @@ function spawnBall() {
   // pointerdown (not click) so multi-touch registers each finger separately.
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    // In Slice Mode the play-area swipe handler does the slicing;
+    // the ball's own tap stays Trainer-only.
+    if (mode === "slice") return;
     popBall(ball, e.clientX, e.clientY);
   });
   el.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -250,11 +369,16 @@ function spawnBall() {
   balls.push(ball);
 }
 
+/* How many hearts the field should hold right now (mode-aware). */
+function targetBallCount() {
+  return mode === "slice" ? SLICE_CFG.balls : LEVELS[level].balls;
+}
+
 function removeBall(ball) {
   balls = balls.filter((b) => b !== ball);
   // Keep the field full so the next set has hearts to tap.
   setTimeout(() => {
-    if (gameState === "playing" && balls.length < LEVELS[level].balls) spawnBall();
+    if (gameState === "playing" && balls.length < targetBallCount()) spawnBall();
   }, 250);
 }
 
@@ -316,6 +440,120 @@ function expireBall(ball) {
   setTimeout(() => ball.el.remove(), 220);
   removeBall(ball);
   if (setActive) endSet("expired");
+}
+
+/* ---------------- Slice Mode: slicing ---------------- */
+
+/* Distance from a point to a line segment — the swipe's blade test. */
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  let t = len2 === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+/* Slice every live heart whose center is within SLICE_HIT of the
+   segment (a tap is just a zero-length segment). */
+function sliceAlong(x1, y1, x2, y2) {
+  for (const b of [...balls]) {
+    if (b.popped) continue;
+    const cx = b.x + BALL_SIZE / 2;
+    const cy = b.y + BALL_SIZE / 2;
+    if (distToSegment(cx, cy, x1, y1, x2, y2) <= SLICE_HIT) sliceBall(b);
+  }
+}
+
+/* Slice one heart: +1 to the run, pop animation, floating +1, a
+   replacement spawns. Separate best score from Trainer high scores. */
+function sliceBall(ball) {
+  if (ball.popped) return;
+  ball.popped = true;
+  sliceScore++;
+  const area = playArea.getBoundingClientRect();
+  floatPlusOne(area.left + ball.x + BALL_SIZE / 2, area.top + ball.y + BALL_SIZE / 2);
+  ball.el.classList.add("popping");
+  setTimeout(() => ball.el.remove(), 220);
+  removeBall(ball);
+  if (sliceScore > sliceBest) {
+    sliceBest = sliceScore;
+    saveState();
+  }
+  updateSliceHUD();
+}
+
+/* Pointer position in play-area coordinates. */
+function playAreaPoint(e) {
+  const r = playArea.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+/* Slice Mode swipe: pointerdown starts a swipe (and slices at the
+   touch point), pointermove slices along the path and grows the
+   slash trail, pointerup/cancel ends it. Multiple fingers swipe
+   independently (tracked by pointerId). Trainer ignores these. */
+playArea.addEventListener("pointerdown", (e) => {
+  if (mode !== "slice" || gameState !== "playing") return;
+  e.preventDefault();
+  const p = playAreaPoint(e);
+  swipePointers.set(e.pointerId, p);
+  sliceAlong(p.x, p.y, p.x, p.y);
+  try { playArea.setPointerCapture(e.pointerId); } catch (err) { /* no-op */ }
+});
+
+playArea.addEventListener("pointermove", (e) => {
+  if (mode !== "slice" || gameState !== "playing") return;
+  const last = swipePointers.get(e.pointerId);
+  if (!last) return;
+  const p = playAreaPoint(e);
+  trailSegments.push({ x1: last.x, y1: last.y, x2: p.x, y2: p.y, bornAt: performance.now() });
+  sliceAlong(last.x, last.y, p.x, p.y);
+  swipePointers.set(e.pointerId, p);
+});
+
+const endSlicePointer = (e) => { swipePointers.delete(e.pointerId); };
+playArea.addEventListener("pointerup", endSlicePointer);
+playArea.addEventListener("pointercancel", endSlicePointer);
+
+/* ---------------- Slash trail (Slice Mode) ---------------- */
+
+/* Size the trail canvas to the play area. */
+function sizeSlashCanvas() {
+  const r = playArea.getBoundingClientRect();
+  slashCanvas.width = Math.max(1, Math.round(r.width));
+  slashCanvas.height = Math.max(1, Math.round(r.height));
+}
+
+function clearTrail() {
+  trailSegments = [];
+  if (slashCtx) slashCtx.clearRect(0, 0, slashCanvas.width, slashCanvas.height);
+}
+
+/* Draw the fading slash trail: a pink glow with a bright white core. */
+function drawTrail(now) {
+  if (!slashCtx) return;
+  slashCtx.clearRect(0, 0, slashCanvas.width, slashCanvas.height);
+  trailSegments = trailSegments.filter((s) => now - s.bornAt < TRAIL_MS);
+  for (const s of trailSegments) {
+    const alpha = Math.max(0, 1 - (now - s.bornAt) / TRAIL_MS);
+    slashCtx.globalAlpha = alpha * 0.35;
+    slashCtx.strokeStyle = "#fe2c55";
+    slashCtx.lineWidth = 16;
+    slashCtx.lineCap = "round";
+    slashCtx.beginPath();
+    slashCtx.moveTo(s.x1, s.y1);
+    slashCtx.lineTo(s.x2, s.y2);
+    slashCtx.stroke();
+    slashCtx.globalAlpha = alpha;
+    slashCtx.strokeStyle = "#ffffff";
+    slashCtx.lineWidth = 4;
+    slashCtx.beginPath();
+    slashCtx.moveTo(s.x1, s.y1);
+    slashCtx.lineTo(s.x2, s.y2);
+    slashCtx.stroke();
+  }
+  slashCtx.globalAlpha = 1;
 }
 
 /* ---------------- Sets ---------------- */
@@ -413,6 +651,16 @@ function loop(ts) {
     if (b.y > area.height - BALL_SIZE) { b.y = area.height - BALL_SIZE; b.vy = -Math.abs(b.vy); }
     b.el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0)`;
 
+    if (mode === "slice") {
+      // Slice Mode: hearts expire on their own generous clock.
+      // An expired heart just pops — there is no set to break.
+      const remaining = 1 - (now - b.bornAt) / b.lifetime;
+      if (remaining <= 0) { expireBall(b); continue; }
+      b.ringFg.style.strokeDashoffset = RING_C * (1 - remaining);
+      b.el.classList.toggle("danger", remaining < 0.3);
+      continue;
+    }
+
     if (!setActive) {
       // No set running yet: balls bounce in attract mode, clock paused.
       b.bornAt = now;
@@ -436,6 +684,7 @@ function loop(ts) {
   }
 
   updateMeter(now);
+  drawTrail(now);
   rafId = requestAnimationFrame(loop);
 }
 
@@ -480,7 +729,7 @@ function updateViewers() {
 
 /* Little random walk so the viewer count feels alive. */
 setInterval(() => {
-  if (gameState !== "playing") return;
+  if (gameState !== "playing" || mode !== "trainer") return;
   viewerJitter = Math.floor(rand(-2, 3));
   updateViewers();
 }, 1000);
@@ -534,14 +783,12 @@ $("sendBtn").addEventListener("click", () => sendComment(commentInput.value));
 
 commentInput.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
-  /* ---------------------------------------------------------------
-     OPEN QUESTION — do not bake in an assumption:
-     On TikTok, does pressing Enter to send a comment end the set the
-     same way stopping likes does? For now, Enter just sends the
-     comment and the set keeps running (commenting and liking run
-     together). If the screen recording shows Enter ends the set,
-     call endSet("enter") right here before/after sendComment().
-     --------------------------------------------------------------- */
+  /* Resolved Dec 8, 2026 (Ben's search): on TikTok you CAN comment
+     during a Live without breaking a like streak — commenting and
+     liking run together. So Enter just sends the comment and the
+     set keeps running. (Stopping taps for too long while typing
+     still costs you, because hearts keep expiring — see the
+     focus/blur handling below.) */
   sendComment(commentInput.value);
 });
 
@@ -599,9 +846,11 @@ window.addEventListener("resize", () => {
     b.x = Math.min(Math.max(b.x, 0), Math.max(0, area.width - BALL_SIZE));
     b.y = Math.min(Math.max(b.y, 0), Math.max(0, area.height - BALL_SIZE));
   }
+  sizeSlashCanvas();
 });
 
 /* ---------------- Boot ---------------- */
 loadState();
 renderLevels();
+renderMenuMode();
 updateViewers();

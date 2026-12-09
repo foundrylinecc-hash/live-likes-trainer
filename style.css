@@ -137,6 +137,14 @@ button { font-family: inherit; touch-action: manipulation; }
 
 #floatLayer { position: absolute; inset: 0; pointer-events: none; }
 
+/* Slash trail canvas (Slice Mode): the swipe's glowing slash, drawn in JS. */
+#slashCanvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
 .ball {
   position: absolute;
   left: 0;
@@ -441,6 +449,53 @@ button { font-family: inherit; touch-action: manipulation; }
 .lv-hs { font-size: 13px; color: #d4d4d8; }
 .lv-clear { font-size: 13px; color: #4ade80; font-weight: 800; }
 .lv-lock { font-size: 13px; }
+
+/* ---------- Mode tabs (menu) ---------- */
+#modeTabs {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 16px;
+}
+
+.mode-tab {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 999px;
+  border: 1px solid #3f3f46;
+  background: #1f1f24;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.mode-tab.active { background: #e11d48; border-color: #e11d48; }
+
+/* ---------- Slice Mode panel (menu) ---------- */
+#slicePanel { width: 100%; max-width: 420px; display: grid; gap: 10px; }
+
+.slice-best {
+  background: #1f1f24;
+  border: 1px solid #3f3f46;
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+}
+
+#startSliceBtn {
+  min-height: 52px;
+  border-radius: 999px;
+  border: 0;
+  background: #e11d48;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+#startSliceBtn:active { background: #be123c; }
 
 .foot { margin-top: 16px; font-size: 12px; color: #71717a; }
 

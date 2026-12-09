@@ -2,9 +2,12 @@
 
 A social media live "likes" trainer. Like a TikTok viewer contest — most likes wins.
 
-Bouncing hearts are the likes — TikTok-style red/pink gradient hearts. Tap them to catch them: a tap busts a cluster, so hearts stacked or lined up near your tap pop together and a lone heart pops alone. Keep tapping without stopping, and comment while you tap. If you stop, the set ends and your count banks. Hearts that sit too long pop and break your set. Every tap shows a finger pressing the heart, and caught likes float up as little hearts, just like a TikTok live.
+Two modes:
 
-## How to play
+- **Trainer** (default): true to TikTok — likes are taps, not swipes. Bouncing hearts are the likes — TikTok-style red/pink gradient hearts. Tap them to catch them: a tap busts a cluster, so hearts stacked or lined up near your tap pop together and a lone heart pops alone. Keep tapping without stopping, and comment while you tap. If you stop, the set ends and your count banks. Hearts that sit too long pop and break your set. Every tap shows a finger pressing the heart, and caught likes float up as little hearts, just like a TikTok live.
+- **Slice Mode**: a fun arcade extra. Swipe across the hearts to slice them — every heart your swipe touches pops, +1 each. No sets, no levels, no comments — just slice as many as you can and beat your best run. (Deliberately not named after a certain fruit-slicing game — that name is trademarked.)
+
+## How to play (Trainer)
 
 1. **Pick a level.** Level 1 is one finger, Level 2 is two fingers, Level 3 is three, Level 4 is four. Clearing a level unlocks the next one. The finger count is the level's design, not a hard lock — each level's ball count, speed, and expiry are tuned so Level 1 is comfortable with one finger and Level 4 needs all four to keep up.
 2. **Tap the hearts** to catch likes. Each heart caught is +1 like — a finger presses the heart and a little heart floats up. A tap busts a cluster: any hearts within about 50px of your tap pop along with the one you tapped, so a stacked or lined-up bunch clears in one tap and a lone heart pops alone. No swiping — TikTok likes are taps.
@@ -24,6 +27,10 @@ Bouncing hearts are the likes — TikTok-style red/pink gradient hearts. Tap the
 
 Doing well makes it harder: the fake viewer count climbs as you bank likes in a set, and the comment feed gets faster and busier at higher levels — like a live going viral.
 
+## Slice Mode
+
+Pick "Slice Mode" on the menu and hit Start Slicing. Five hearts bounce around with a generous 8-second timer — swipe (touch drag on your phone, mouse drag on a computer) across them to slice them. Every heart your swipe touches pops, +1 each, with a glowing slash trail showing where your swipe went. A tap on a single heart slices just that one. Hearts that sit too long pop on their own, so slice them first. No sets, no levels, no comments — your best run saves on your device, separate from Trainer high scores. The comment feed and comment box hide in Slice Mode so you get a bigger play area. Tap Menu to switch back to Trainer.
+
 ## How to run it
 
 No build step, no sign-in, no server. Just static files.
@@ -33,7 +40,7 @@ No build step, no sign-in, no server. Just static files.
 
 ## Visuals
 
-The hearts and finger are drawn with inline SVG and emoji — no external image files, so the game stays a single self-contained folder for GitHub Pages. The likes are TikTok-style red/pink gradient hearts (one shared SVG gradient), the expiry ring wraps each heart, and every tap spawns a finger-press indicator with a ripple at the tap point. Caught likes float up as little gradient hearts.
+The hearts and finger are drawn with inline SVG and emoji — no external image files, so the game stays a single self-contained folder for GitHub Pages. The likes are TikTok-style red/pink gradient hearts (one shared SVG gradient), the expiry ring wraps each heart, and every tap spawns a finger-press indicator with a ripple at the tap point. Caught likes float up as little gradient hearts. In Slice Mode, swipes leave a glowing slash trail (pink glow, white core) drawn on a canvas over the play area.
 
 ## Files
 

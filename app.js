@@ -941,16 +941,17 @@ window.addEventListener("resize", () => {
 
 const ARTIST = "Austin Barrett";
 
-/* One song per level, in this order. Titles are the real track names.
-   The MP3s live on Google Drive (the GitHub push tool can't carry
-   binary audio), shared anyone-with-link so the game can stream them.
-   file8 is the 8-bit version — Slice Mode plays the crunchy
-   old-school-video-game version of the same song. */
+/* One song per level, in this order. Filenames are the clean,
+   URL-safe names in music/; titles are the real track names.
+   file8 is the 8-bit version (music/8bit/) — Slice Mode plays the
+   crunchy old-school-video-game version of the same song. The MP3s
+   live in the repo now (pushed with Ben's GitHub token), so the
+   game serves them straight from GitHub Pages. */
 const TRACKS = {
-  1: { file: "https://drive.google.com/uc?export=download&id=1V2HhI2kbMKwtaRGvkFvYF3Bn5toJATyL", file8: "https://drive.google.com/uc?export=download&id=1Kdjmiu0MnNtsI7dfd7jtihjR3n8Heryu", title: "ONE IN A MILLION" },
-  2: { file: "https://drive.google.com/uc?export=download&id=1v7VJSBqIK7Qh09VCYxSrJeklEXJj0kiJ", file8: "https://drive.google.com/uc?export=download&id=1Fpu_L3j17urgMXfDJ20MlPffWYXmoqP0", title: "IN THE STATIC" },
-  3: { file: "https://drive.google.com/uc?export=download&id=1khZHJ2_Nnu2LPs8yiVp2vcKathgn038C", file8: "https://drive.google.com/uc?export=download&id=1R7PEuCNOph0CkDKHLweankjwAY8XddWW", title: "I TOLD YOU SO" },
-  4: { file: "https://drive.google.com/uc?export=download&id=1dD8o2iBEeYVDBu13i5QHmZHPs7dxnU3I", file8: "https://drive.google.com/uc?export=download&id=1HQJ4s4dff-Ryc95uqHhXgxFJtvyBF4c9", title: "FLY ALL NIGHT" },
+  1: { file: "music/one-in-a-million.mp3", file8: "music/8bit/one-in-a-million.mp3", title: "ONE IN A MILLION" },
+  2: { file: "music/in-the-static.mp3",    file8: "music/8bit/in-the-static.mp3",    title: "IN THE STATIC" },
+  3: { file: "music/i-told-you-so.mp3",    file8: "music/8bit/i-told-you-so.mp3",    title: "I TOLD YOU SO" },
+  4: { file: "music/fly-all-night.mp3",    file8: "music/8bit/fly-all-night.mp3",    title: "FLY ALL NIGHT" },
 };
 
 /* Which file a level's song plays from right now: the 8-bit version

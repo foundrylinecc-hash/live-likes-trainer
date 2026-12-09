@@ -49,13 +49,13 @@ The play area looks like a real live now (Options A + C combined): an animated s
 - `index.html` — the page: live header, score HUD, play area, comment feed, comment controls, level select and level-clear screens.
 - `style.css` — all the styling, mobile-first.
 - `app.js` — all the game logic, commented so you can follow it.
-- `music/` (local only, not in the repo) — the four Austin Barrett songs, one per level (`one-in-a-million.mp3`, `in-the-static.mp3`, `i-told-you-so.mp3`, `fly-all-night.mp3`), plus `music/8bit/` with the 8-bit versions Slice Mode plays. The game streams them from Google Drive (anyone-with-link), because the GitHub push tool can't carry binary audio — see `app.js` for the Drive URLs.
+- `music/` — the four Austin Barrett songs, one per level (`one-in-a-million.mp3`, `in-the-static.mp3`, `i-told-you-so.mp3`, `fly-all-night.mp3`), plus `music/8bit/` with the 8-bit versions Slice Mode plays.
 - `README.md` — this file.
 - `background-options.html` — the demo page used to pick the live background style (Options A, B, C). Not part of the game itself.
 
 ## Music
 
-Tap the ♫ button in the top bar to play the soundtrack — four real songs by **Austin Barrett** (Fed Sheeran), one per level. Each level plays its own song on loop, and the track switches when you change levels. A "Now Playing" strip above the play area shows the track title and artist while a song is playing. It starts only when you tap the button (phones block autoplay otherwise), and the same toggle mutes it — it works in Trainer and Slice Mode, and your preference saves on your device. Catching a heart also plays a short, quiet pop blip. The songs stream from Google Drive (anyone-with-link), since the GitHub push tool can't carry binary audio.
+Tap the ♫ button in the top bar to play the soundtrack — four real songs by **Austin Barrett** (Fed Sheeran), one per level, in `music/`. Each level plays its own song on loop, and the track switches when you change levels. A "Now Playing" strip above the play area shows the track title and artist while a song is playing. It starts only when you tap the button (phones block autoplay otherwise), and the same toggle mutes it — it works in Trainer and Slice Mode, and your preference saves on your device. Catching a heart also plays a short, quiet pop blip.
 
 **Slice Mode goes 8-bit:** in Slice Mode the same song plays as a crunchy 8-bit version (downsampled to 11025 Hz and bitcrushed with ffmpeg, so it sounds like an old-school video game), and the Now Playing strip notes it as "(8-bit)". Going back to a Trainer level swaps back to the normal version. The ♫ toggle still mutes it in Slice Mode.
 

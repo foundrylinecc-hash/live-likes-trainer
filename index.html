@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Live Likes Trainer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top bar: fake live-stream chrome -->
+    <header id="topbar">
+      <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+      <div class="viewers">👁 <span id="viewerCount">0</span></div>
+      <div class="level-badge">Level <span id="levelNum">1</span></div>
+      <button id="menuBtnTop" type="button">Menu</button>
+    </header>
+
+    <!-- HUD: current set vs. goal vs. best -->
+    <div id="hud">
+      <div class="hud-left">
+        <div class="set-label">SET LIKES</div>
+        <div class="set-likes" id="setLikes">0</div>
+        <div class="target" id="targetText">Goal: 25 likes + 1 comment</div>
+      </div>
+      <div class="hud-right">
+        <div class="hs-label">BEST SET</div>
+        <div class="hs-value" id="highScore">0</div>
+        <div class="set-meter-wrap">
+          <div id="setMeter"></div>
+          <span id="setMeterLabel">tap a ball to start a set</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Play area: the balls bounce here -->
+    <main id="playArea" aria-label="Tap the balls to like">
+      <div id="balls"></div>
+      <div id="floatLayer"></div>
+      <div id="setToast"></div>
+    </main>
+
+    <!-- Fake live comment feed -->
+    <section id="feedWrap">
+      <div id="feed"></div>
+    </section>
+
+    <!-- Comment controls -->
+    <footer id="controls">
+      <div id="quickComments">
+        <button class="qc" type="button" data-msg="🔥">🔥</button>
+        <button class="qc" type="button" data-msg="let's go">let's go</button>
+        <button class="qc" type="button" data-msg="W">W</button>
+        <button class="qc" type="button" data-msg="so clean">so clean</button>
+        <button class="qc" type="button" data-msg="😂">😂</button>
+      </div>
+      <div id="commentRow">
+        <input id="commentInput" type="text" placeholder="Say something…" autocomplete="off" enterkeyhint="send">
+        <button id="sendBtn" type="button">Send</button>
+      </div>
+    </footer>
+
+    <!-- Level select / start screen -->
+    <div id="menuOverlay" class="overlay">
+      <h1>🔴 Live Likes Trainer</h1>
+      <p class="tagline">A TikTok-style live likes contest. Most likes wins.</p>
+      <div class="howto">
+        <p>❤️ <b>Tap the balls</b> to catch likes. Keep tapping — if you stop, the set ends and your count banks.</p>
+        <p>💬 <b>Comment while you tap.</b> Fire a quick comment or type one — but don't stop liking.</p>
+        <p>⏱️ <b>Balls expire.</b> If one sits too long it pops and breaks your set.</p>
+        <p>🏆 <b>Clear the level</b> by hitting the like target and sending the comments in one set.</p>
+      </div>
+      <div id="levelGrid"></div>
+      <p class="foot">No sign-in. Scores save on this device.</p>
+    </div>
+
+    <!-- Level clear screen -->
+    <div id="clearOverlay" class="overlay hidden">
+      <h1>🎉 Level Clear!</h1>
+      <p id="clearStats"></p>
+      <button id="nextLevelBtn" type="button">Next level</button>
+      <button id="replayBtn" type="button" class="ghost">Replay this level</button>
+      <button id="menuBtnClear" type="button" class="ghost">Level select</button>
+    </div>
+  </div>
+<script src="app.js"></script>
+</body>
+</html>

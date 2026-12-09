@@ -1,0 +1,371 @@
+/* Live Likes Trainer — styles. Mobile-first, dark live-stream look. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #0e0e11;
+  color: #f4f4f5;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button { font-family: inherit; touch-action: manipulation; }
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #141419 0%, #0e0e11 100%);
+}
+
+/* ---------- Top bar ---------- */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #26262c;
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e11d48;
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: .08em;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  animation: blink 1.2s infinite;
+}
+
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+.viewers { font-weight: 700; font-size: 15px; }
+
+.level-badge {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 14px;
+  color: #a1a1aa;
+}
+
+#menuBtnTop {
+  background: #26262c;
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- HUD ---------- */
+#hud {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 6px;
+}
+
+.set-label, .hs-label {
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: #a1a1aa;
+  font-weight: 700;
+}
+
+.set-likes { font-size: 44px; font-weight: 900; line-height: 1; }
+
+.hs-value { font-size: 28px; font-weight: 800; text-align: right; }
+
+.target { font-size: 13px; color: #d4d4d8; margin-top: 4px; }
+.target.done { color: #4ade80; }
+
+.set-meter-wrap { margin-top: 6px; width: 150px; }
+
+#setMeter {
+  height: 8px;
+  border-radius: 999px;
+  background: #4ade80;
+  width: 0%;
+  transition: width .1s linear;
+}
+
+#setMeterLabel { font-size: 11px; color: #a1a1aa; }
+
+/* ---------- Play area ---------- */
+#playArea {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    radial-gradient(600px 300px at 20% 0%, rgba(225, 29, 72, .12), transparent 60%),
+    radial-gradient(500px 300px at 90% 100%, rgba(59, 130, 246, .12), transparent 60%);
+  border-top: 1px solid #1f1f24;
+  border-bottom: 1px solid #1f1f24;
+}
+
+#balls { position: absolute; inset: 0; }
+
+.ball {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  touch-action: none;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.ball-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, .5),
+    inset 0 -6px 12px rgba(0, 0, 0, .25),
+    inset 0 6px 12px rgba(255, 255, 255, .25);
+  position: relative;
+}
+
+.ball .heart {
+  font-size: 30px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4));
+}
+
+/* Expiry ring around each ball. The foreground arc shrinks as time runs out. */
+.ball .ring {
+  position: absolute;
+  inset: -5px;
+  width: 74px;
+  height: 74px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.ball .ring circle { fill: none; stroke-width: 4; }
+.ball .ring-bg { stroke: rgba(255, 255, 255, .16); }
+.ball .ring-fg { stroke: #4ade80; stroke-linecap: round; }
+
+.ball.danger .ring-fg { stroke: #f87171; }
+
+.ball.danger .ball-inner { animation: dangerPulse .28s infinite alternate; }
+
+@keyframes dangerPulse { from { transform: scale(1); } to { transform: scale(1.09); } }
+
+.ball.popping .ball-inner,
+.ball.expiring .ball-inner { animation: popOut .22s forwards; }
+
+@keyframes popOut { to { transform: scale(1.9); opacity: 0; } }
+
+.float-one {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 900;
+  font-size: 18px;
+  color: #fb7185;
+  pointer-events: none;
+  animation: floatUp .8s forwards;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+}
+
+@keyframes floatUp { to { transform: translate(-50%, -140%); opacity: 0; } }
+
+#setToast {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, .75);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .3s;
+}
+
+/* ---------- Comment feed ---------- */
+#feedWrap {
+  height: 104px;
+  border-bottom: 1px solid #1f1f24;
+  background: #121216;
+}
+
+#feed {
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feed-item { font-size: 14px; line-height: 1.35; word-break: break-word; }
+.feed-name { font-weight: 800; color: #fda4af; }
+.feed-item.you .feed-name { color: #7dd3fc; }
+.feed-item.you {
+  background: rgba(125, 211, 252, .08);
+  border-radius: 6px;
+  padding: 2px 6px;
+  margin: 0 -6px;
+}
+
+/* ---------- Comment controls ---------- */
+#controls {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: #0e0e11;
+}
+
+#quickComments {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.qc {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid #3f3f46;
+  background: #1f1f24;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.qc:active { background: #e11d48; border-color: #e11d48; }
+
+#commentRow { display: flex; gap: 8px; }
+
+#commentInput {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #3f3f46;
+  background: #1f1f24;
+  color: #fff;
+  font-size: 16px;
+  outline: none;
+}
+
+#commentInput:focus { border-color: #e11d48; }
+
+#sendBtn {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: #e11d48;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+#sendBtn:active { background: #be123c; }
+
+/* ---------- Overlays (menu / level clear) ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 10, 13, .96);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  overflow-y: auto;
+}
+
+.overlay h1 { font-size: 30px; margin-bottom: 8px; }
+
+.tagline { color: #a1a1aa; margin-bottom: 16px; font-size: 15px; }
+
+.howto {
+  text-align: left;
+  max-width: 420px;
+  margin-bottom: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+#levelGrid { display: grid; gap: 10px; width: 100%; max-width: 420px; }
+
+.level-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  background: #1f1f24;
+  border: 1px solid #3f3f46;
+  color: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 16px;
+}
+
+.level-btn:not(.locked):active { background: #e11d48; border-color: #e11d48; }
+.level-btn.locked { opacity: .45; }
+
+.lv { font-weight: 900; font-size: 18px; }
+.lv-sub { font-size: 13px; color: #a1a1aa; }
+.lv-hs { font-size: 13px; color: #d4d4d8; }
+.lv-clear { font-size: 13px; color: #4ade80; font-weight: 800; }
+.lv-lock { font-size: 13px; }
+
+.foot { margin-top: 16px; font-size: 12px; color: #71717a; }
+
+#clearOverlay p { color: #d4d4d8; margin-bottom: 18px; font-size: 16px; }
+
+#clearOverlay button {
+  width: 100%;
+  max-width: 320px;
+  min-height: 52px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  border: 0;
+  background: #e11d48;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+#clearOverlay button.ghost { background: #26262c; }
+
+.hidden { display: none !important; }

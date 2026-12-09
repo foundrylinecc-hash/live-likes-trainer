@@ -1,0 +1,49 @@
+# Live Likes Trainer
+
+A social media live "likes" trainer. Like a TikTok viewer contest — most likes wins.
+
+Bouncing balls are the likes. Tap them to catch them. Keep tapping without stopping, and comment while you tap. If you stop, the set ends and your count banks. Balls that sit too long pop and break your set.
+
+## How to play
+
+1. **Pick a level.** Level 1 is one finger, Level 2 is two fingers, Level 3 is three, Level 4 is four. Clearing a level unlocks the next one. The finger count is the level's design, not a hard lock — each level's ball count, speed, and expiry are tuned so Level 1 is comfortable with one finger and Level 4 needs all four to keep up.
+2. **Tap the balls** to catch likes. Each tap is +1 like.
+3. **Keep tapping.** A set is one continuous burst of liking. Stop tapping for about 2.5 seconds and the set ends — your likes bank, and the next set starts from zero. The thin bar under your best score shows how much "keep tapping" time you have left.
+4. **Comment while you tap.** Fire a quick comment (🔥, "let's go", "W"…) with one finger while another finger keeps tapping likes — or type one in the comment box. Fake viewers are chatting in the feed the whole time.
+5. **Watch the balls expire.** The ring around each ball is its timer. If a ball sits untapped too long, it pops and breaks your set. Higher levels give you less time.
+6. **Clear the level** by hitting the like target **and** sending the comment target in a single set:
+
+   | Level | Fingers | Like target | Comments to send |
+   |-------|---------|-------------|------------------|
+   | 1 | 1 | 25 likes | 1 |
+   | 2 | 2 | 50 likes | 1 |
+   | 3 | 3 | 75 likes | 2 |
+   | 4 | 4 | 100 likes | 2 |
+
+7. **High score** = most likes in a single set, tracked per level. It saves on your device and shows on the level select screen.
+
+Doing well makes it harder: the fake viewer count climbs as you bank likes in a set, and the comment feed gets faster and busier at higher levels — like a live going viral.
+
+## How to run it
+
+No build step, no sign-in, no server. Just static files.
+
+- **On your phone or computer:** open `index.html` in any modern browser.
+- **On GitHub Pages:** push this folder to a repo, turn on Pages (Settings → Pages → deploy from branch), and open the link. Anyone with the link can play.
+
+## Files
+
+- `index.html` — the page: live header, score HUD, play area, comment feed, comment controls, level select and level-clear screens.
+- `style.css` — all the styling, mobile-first.
+- `app.js` — all the game logic, commented so you can follow it.
+- `README.md` — this file.
+
+## Open question (not baked in)
+
+Does pressing Enter in the comment box end the set on TikTok, the same way stopping likes does? For now, Enter just sends the comment and the set keeps running — commenting and liking run together. The exact spot to change is marked with an `OPEN QUESTION` comment in `app.js`, in the comment input's Enter handler.
+
+## Ideas for later
+
+- A pop sound when you catch a ball.
+- A "gift" or "follow" notification you have to acknowledge mid-set.
+- A timer / endurance mode: how long can you keep one set alive?

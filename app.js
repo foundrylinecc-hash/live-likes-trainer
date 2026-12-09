@@ -8,9 +8,12 @@
    - Trainer (default): true to TikTok — likes are taps, not swipes.
      Tap a heart to catch it (+1 like). A tap also busts any other
      hearts clustered near the tap point, so a lined-up or stacked
-     bunch pops in one tap. A "set" is one continuous burst of liking;
-     stop tapping and the set ends and banks. Clear a level by hitting
-     the like target AND sending the comment target in ONE set.
+     bunch pops in one tap. Two scores, like TikTok's official Live
+     Month contests: TOTAL LIKES is the running total for the level
+     attempt — it only ever goes up, and it is what clears the level.
+     COMBO is the current unbroken run, shown as x1, x2, x3…; stop
+     tapping for about 2.5s and the combo fades, but your total likes
+     are never lost. Best combo is the high score.
    - Slice Mode: a fun arcade extra. Swipe across the hearts to slice
      them — every heart your swipe touches pops (+1 each). No sets,
      no levels, no comments; just slice as many as you can and beat
@@ -18,9 +21,9 @@
      game — that name is trademarked.)
 
    A heart that sits untapped too long pops. In Trainer it breaks the
-   set; in Slice Mode it just pops.
-   High score = most likes in a single set, tracked per level (Trainer);
-   Slice Mode keeps its own separate best run.
+   combo — your total likes are safe; in Slice Mode it just pops.
+   Best combo = most likes in one unbroken run, tracked per level
+   (Trainer); Slice Mode keeps its own separate best run.
 
    Everything runs in the browser. No sign-in, no server.
    Scores save in localStorage on this device.
@@ -30,9 +33,9 @@
    fingers: how many fingers the level is designed for.
    balls:    how many hearts bounce at once.
    speed:    ball speed in px per second.
-   expireMs: how long a ball lives before it pops and breaks the set.
-   targetLikes / targetComments: what one set must hit to clear the level.
-   baseViewers: fake viewers when a set starts.
+   expireMs: how long a ball lives before it pops and breaks the combo.
+   targetLikes / targetComments: what the cumulative total must hit to clear the level.
+   baseViewers: fake viewers when a combo starts.
    feedMs:   base gap between fake comments (shrinks as you do well). */
 const LEVELS = {
   1: { fingers: 1, balls: 3, speed: 130, expireMs: 5000, targetLikes: 25, targetComments: 1, baseViewers: 12,  feedMs: 2600 },
@@ -41,7 +44,7 @@ const LEVELS = {
   4: { fingers: 4, balls: 6, speed: 280, expireMs: 2000, targetLikes: 100, targetComments: 2, baseViewers: 100, feedMs: 1400 },
 };
 
-/* Stop tapping likes for this long and the set ends. */
+/* Stop tapping likes for this long and the combo fades (total kept). */
 const IDLE_LIMIT_MS = 2500;
 
 /* ---------------- Slice Mode tuning ----------------
@@ -84,7 +87,7 @@ const FAKE_MSGS = [
 ];
 
 /* ---------------- Saved state (localStorage) ---------------- */
-let highScores = { 1: 0, 2: 0, 3: 0, 4: 0 };   // best single set, per level
+let highScores = { 1: 0, 2: 0, 3: 0, 4: 0 };   // best combo (most likes in one unbroken run), per level
 let unlocked = 1;                                // highest level available
 let cleared = {};                                // { level: true }
 let sliceBest = 0;                               // best Slice Mode run (separate)
@@ -149,9 +152,10 @@ let level = 1;
 let sliceScore = 0;          // hearts sliced in the current Slice Mode run
 let balls = [];              // live ball objects
 let ballSeq = 0;
-let setActive = false;       // is a set currently running?
-let setLikes = 0;            // likes in the current set
-let setComments = 0;         // comments sent in the current set
+let comboActive = false;     // is an unbroken tapping run currently live?
+let combo = 0;               // likes in the current combo (unbroken run)
+let totalLikes = 0;          // cumulative likes in this level attempt — never resets
+let totalComments = 0;       // cumulative comments in this level attempt
 let lastTapAt = 0;           // timestamp of the last ball tap
 let inputFocused = false;    // is the comment box focused?
 let viewers = 0;
@@ -186,7 +190,7 @@ function renderLevels() {
       `<span class="lv">Level ${l}${cleared[l] ? " ✓" : ""}</span>` +
       `<span class="lv-sub">${cfg.fingers} finger${cfg.fingers > 1 ? "s" : ""} · ` +
       `${cfg.targetLikes} likes + ${cfg.targetComments} comment${cfg.targetComments > 1 ? "s" : ""} to clear</span>` +
-      `<span class="lv-hs">Best set: ${highScores[l] || 0} likes</span>` +
+      `<span class="lv-hs">Best combo: x${highScores[l] || 0}</span>` +
       (cleared[l] ? `<span class="lv-clear">Cleared</span>` : "") +
       (locked ? `<span class="lv-lock">🔒 locked — clear Level ${l - 1} first</span>` : "");
     if (!locked) btn.addEventListener("click", () => startLevel(l));
@@ -202,7 +206,8 @@ function showMenu() {
   swipePointers.clear();
   clearTrail();
   tapHint.style.display = "none";
-  setActive = false;
+  comboActive = false;
+  combo = 0;
   menuMode = mode; // open the menu on the mode you were just playing
   renderLevels();
   renderMenuMode();
@@ -240,9 +245,10 @@ function startLevel(l) {
   mode = "trainer";
   menuMode = "trainer";
   clearBalls();
-  setActive = false;
-  setLikes = 0;
-  setComments = 0;
+  comboActive = false;
+  combo = 0;
+  totalLikes = 0;
+  totalComments = 0;
   viewers = LEVELS[l].baseViewers;
   viewerJitter = 0;
   gameState = "playing";
@@ -261,7 +267,7 @@ function startLevel(l) {
   lastFrame = performance.now();
   rafId = requestAnimationFrame(loop);
   scheduleFeed();
-  addFeedItem("live", `You are LIVE — Level ${l}. Tap a heart to start your set!`, false);
+  addFeedItem("live", `You are LIVE — Level ${l}. Tap a heart to start liking!`, false);
 }
 
 /* ---------------- Slice Mode ----------------
@@ -272,9 +278,8 @@ function startSlice() {
   mode = "slice";
   menuMode = "slice";
   clearBalls();
-  setActive = false;
-  setLikes = 0;
-  setComments = 0;
+  comboActive = false;
+  combo = 0;
   sliceScore = 0;
   gameState = "playing";
   menuOverlay.classList.add("hidden");
@@ -294,15 +299,15 @@ function startSlice() {
   rafId = requestAnimationFrame(loop);
 }
 
-/* Mode-dependent chrome: top-bar badge, HUD labels, set meter, feed
+/* Mode-dependent chrome: top-bar badge, HUD labels, combo meter, feed
    and comment controls, tap-hint text. Trainer restores everything
    to the live-stream layout; Slice Mode hides the feed, the comment
-   controls, and the set meter for a bigger swipe area. */
+   controls, and the combo meter for a bigger swipe area. */
 function updateModeUI() {
   const isSlice = mode === "slice";
   levelBadgeLabel.textContent = isSlice ? "Slice" : "Level";
   levelNumEl.textContent = isSlice ? "Mode" : String(level);
-  setLabelEl.textContent = isSlice ? "SLICED" : "SET LIKES";
+  setLabelEl.textContent = isSlice ? "SLICED" : "TOTAL LIKES";
   setMeterWrap.style.display = isSlice ? "none" : "";
   feedWrap.style.display = isSlice ? "none" : "";
   controlsEl.style.display = isSlice ? "none" : "";
@@ -376,7 +381,7 @@ function targetBallCount() {
 
 function removeBall(ball) {
   balls = balls.filter((b) => b !== ball);
-  // Keep the field full so the next set has hearts to tap.
+  // Keep the field full so there are always hearts to tap.
   setTimeout(() => {
     if (gameState === "playing" && balls.length < targetBallCount()) spawnBall();
   }, 250);
@@ -395,7 +400,7 @@ const CLUSTER_RADIUS = 50;
 function popBall(ball, clientX, clientY) {
   if (gameState !== "playing" || ball.popped) return;
 
-  if (!setActive) startSet();
+  if (!comboActive) startCombo();
 
   // The tap point, in play-area coordinates.
   const area = playArea.getBoundingClientRect();
@@ -415,7 +420,8 @@ function popBall(ball, clientX, clientY) {
   for (const b of cluster) {
     if (b.popped) continue;
     b.popped = true;
-    setLikes++;
+    totalLikes++;
+    combo++;
     lastTapAt = performance.now();
     // Float +1 and finger at each heart's own center.
     const cx = area.left + b.x + BALL_SIZE / 2;
@@ -432,14 +438,14 @@ function popBall(ball, clientX, clientY) {
   checkClear();
 }
 
-/* A heart sat untapped past its lifetime. It pops and breaks the set. */
+/* A heart sat untapped past its lifetime. It pops and breaks the combo (total kept). */
 function expireBall(ball) {
   if (ball.popped) return;
   ball.popped = true;
   ball.el.classList.add("expiring");
   setTimeout(() => ball.el.remove(), 220);
   removeBall(ball);
-  if (setActive) endSet("expired");
+  if (comboActive) resetCombo("expired");
 }
 
 /* ---------------- Slice Mode: slicing ---------------- */
@@ -556,61 +562,69 @@ function drawTrail(now) {
   slashCtx.globalAlpha = 1;
 }
 
-/* ---------------- Sets ---------------- */
-function startSet() {
-  setActive = true;
-  setLikes = 0;
-  setComments = 0;
+/* ---------------- Combo ----------------
+   The combo is the current unbroken run — the visual x1, x2, x3…
+   counter, like TikTok's combo animation. It is NOT the score:
+   the cumulative total (totalLikes) is the score and it never resets.
+   When the combo fades, only the combo resets; no likes are lost. */
+function startCombo() {
+  comboActive = true;
+  combo = 0;
   tapHint.style.display = "none";
   lastTapAt = performance.now();
-  // Fresh expiry clock for every ball, so the set starts fair.
+  // Fresh expiry clock for every ball, so the run starts fair.
   const now = performance.now();
   for (const b of balls) b.bornAt = now;
   updateHUD();
 }
 
-function endSet(reason) {
-  if (!setActive) return;
-  setActive = false;
-  tapHint.style.display = "flex";
-
-  // Bank the score: high score is the most likes in a single set.
-  const likes = setLikes;
-  if (likes > (highScores[level] || 0)) {
-    highScores[level] = likes;
+/* Best combo is the high score: most likes in one unbroken run. */
+function bankCombo() {
+  if (combo > (highScores[level] || 0)) {
+    highScores[level] = combo;
     saveState();
   }
+}
+
+function resetCombo(reason) {
+  if (!comboActive) return;
+  comboActive = false;
+  tapHint.style.display = "flex";
+
+  bankCombo();
 
   showToast(
     reason === "expired"
-      ? `A heart expired — set over. Banked ${likes} likes.`
-      : `Set over — banked ${likes} likes.`
+      ? `A heart expired — combo lost, but your ${totalLikes} likes are safe.`
+      : `Combo faded — your ${totalLikes} likes are still counted.`
   );
 
-  setLikes = 0;
-  setComments = 0;
+  combo = 0;
   updateHUD();
   updateViewers();
 }
 
-/* Called after every like and every comment: if the set just hit the
-   level target, clear the level right away. */
+/* Called after every like and every comment: the level clears when
+   the CUMULATIVE totals hit the targets — no need for one unbroken
+   run, just like TikTok's Live Month contests. */
 function checkClear() {
-  if (!setActive || gameState !== "playing") return;
+  if (gameState !== "playing") return;
   const cfg = LEVELS[level];
-  if (setLikes >= cfg.targetLikes && setComments >= cfg.targetComments) {
+  if (totalLikes >= cfg.targetLikes && totalComments >= cfg.targetComments) {
     clearLevel();
   }
 }
 
 function clearLevel() {
-  const likes = setLikes;
-  if (likes > (highScores[level] || 0)) highScores[level] = likes;
+  bankCombo();
+  const likes = totalLikes;
+  const best = highScores[level] || 0;
   cleared[level] = true;
   if (level < 4 && unlocked < level + 1) unlocked = level + 1;
   saveState();
 
-  setActive = false;
+  comboActive = false;
+  combo = 0;
   tapHint.style.display = "none";
   gameState = "clear";
   cancelAnimationFrame(rafId);
@@ -625,7 +639,7 @@ function clearLevel() {
     nextBtn.onclick = () => showMenu();
   }
   $("clearStats").textContent =
-    `You banked ${likes} likes in one set on Level ${level}. ` +
+    `Level ${level} clear — ${likes} likes and ${totalComments} comment${totalComments === 1 ? "" : "s"} total. Best combo: x${best}. ` +
     (level < 4 ? `Level ${level + 1} is unlocked.` : "That's the whole game — nice work.");
   clearOverlay.classList.remove("hidden");
   renderLevels();
@@ -653,7 +667,7 @@ function loop(ts) {
 
     if (mode === "slice") {
       // Slice Mode: hearts expire on their own generous clock.
-      // An expired heart just pops — there is no set to break.
+      // An expired heart just pops — there is no combo to break.
       const remaining = 1 - (now - b.bornAt) / b.lifetime;
       if (remaining <= 0) { expireBall(b); continue; }
       b.ringFg.style.strokeDashoffset = RING_C * (1 - remaining);
@@ -661,8 +675,8 @@ function loop(ts) {
       continue;
     }
 
-    if (!setActive) {
-      // No set running yet: balls bounce in attract mode, clock paused.
+    if (!comboActive) {
+      // No combo running yet: balls bounce in attract mode, clock paused.
       b.bornAt = now;
       b.ringFg.style.strokeDashoffset = 0;
       b.el.classList.remove("danger");
@@ -676,11 +690,12 @@ function loop(ts) {
     b.el.classList.toggle("danger", remaining < 0.3);
   }
 
-  // Stop tapping likes this long and the set ends — unless you're
-  // mid-comment (input focused). Balls still expire while you type,
-  // so you can't park on the keyboard forever.
-  if (setActive && !inputFocused && now - lastTapAt > IDLE_LIMIT_MS) {
-    endSet("idle");
+  // Stop tapping likes this long and the combo fades — unless you're
+  // mid-comment (input focused). The total is untouched; only the
+  // combo resets. Balls still expire while you type, so you can't
+  // park on the keyboard forever.
+  if (comboActive && !inputFocused && now - lastTapAt > IDLE_LIMIT_MS) {
+    resetCombo("idle");
   }
 
   updateMeter(now);
@@ -688,42 +703,44 @@ function loop(ts) {
   rafId = requestAnimationFrame(loop);
 }
 
-/* The thin bar that shows how much "keep tapping" time is left in a set. */
+/* The thin bar that shows how much "keep tapping" time is left in a combo. */
 function updateMeter(now) {
-  if (!setActive) {
+  if (!comboActive) {
     setMeter.style.width = "0%";
     setMeter.style.background = "#4ade80";
-    setMeterLabel.textContent = "tap a heart to start a set";
+    setMeterLabel.textContent = "tap a heart to start a combo";
     return;
   }
   if (inputFocused) {
     setMeter.style.width = "100%";
     setMeter.style.background = "#7dd3fc";
-    setMeterLabel.textContent = "typing… balls still expire!";
+    setMeterLabel.textContent = "typing… hearts still expire!";
     return;
   }
   const remaining = Math.max(0, 1 - (now - lastTapAt) / IDLE_LIMIT_MS);
   setMeter.style.width = `${remaining * 100}%`;
   setMeter.style.background = remaining < 0.35 ? "#f87171" : "#4ade80";
-  setMeterLabel.textContent = remaining < 0.35 ? "tap now or the set ends!" : "keep tapping!";
+  setMeterLabel.textContent = remaining < 0.35
+    ? `combo x${combo} — tap now or it fades!`
+    : `combo x${combo} — keep tapping!`;
 }
 
 /* ---------------- HUD / viewers ---------------- */
 function updateHUD() {
   const cfg = LEVELS[level];
-  setLikesEl.textContent = setLikes;
+  setLikesEl.textContent = totalLikes;
   highScoreEl.textContent = highScores[level] || 0;
-  const likesDone = setLikes >= cfg.targetLikes;
-  const commentsDone = setComments >= cfg.targetComments;
+  const likesDone = totalLikes >= cfg.targetLikes;
+  const commentsDone = totalComments >= cfg.targetComments;
   targetEl.textContent =
-    `Goal: ${Math.min(setLikes, cfg.targetLikes)}/${cfg.targetLikes} likes · ` +
-    `${Math.min(setComments, cfg.targetComments)}/${cfg.targetComments} comment${cfg.targetComments > 1 ? "s" : ""}`;
+    `Goal: ${Math.min(totalLikes, cfg.targetLikes)}/${cfg.targetLikes} likes · ` +
+    `${Math.min(totalComments, cfg.targetComments)}/${cfg.targetComments} comment${cfg.targetComments > 1 ? "s" : ""}`;
   targetEl.classList.toggle("done", likesDone && commentsDone);
 }
 
 function updateViewers() {
   const cfg = LEVELS[level];
-  const total = Math.max(0, cfg.baseViewers + setLikes * 2 + viewerJitter);
+  const total = Math.max(0, cfg.baseViewers + totalLikes * 2 + viewerJitter);
   viewerCountEl.textContent = total;
 }
 
@@ -746,12 +763,12 @@ function addFeedItem(name, msg, isYou) {
   feedEl.scrollTop = feedEl.scrollHeight;
 }
 
-/* Fake viewers chime in. The feed gets faster as your set heats up,
+/* Fake viewers chime in. The feed gets faster as your total heats up,
    so doing well makes it harder — like a live going viral. */
 function scheduleFeed() {
   clearTimeout(feedTimer);
   const cfg = LEVELS[level];
-  const hype = Math.min(setLikes, 60) / 60; // 0..1 as the set grows
+  const hype = Math.min(totalLikes, 60) / 60; // 0..1 as your total grows
   const ms = Math.max(500, cfg.feedMs * (1 - hype * 0.45));
   feedTimer = setTimeout(() => {
     if (gameState === "playing") addFeedItem(pick(FAKE_NAMES), pick(FAKE_MSGS), false);
@@ -759,14 +776,15 @@ function scheduleFeed() {
   }, ms);
 }
 
-/* Send a comment (quick chip or typed). Counts toward the set's
-   comment target when a set is running. */
+/* Send a comment (quick chip or typed). Counts toward the level's
+   comment target whenever you're playing — comments are cumulative,
+   like the likes. */
 function sendComment(text) {
   text = (text || "").trim();
   if (!text) return;
   addFeedItem("you", text, true);
-  if (setActive) {
-    setComments++;
+  if (gameState === "playing" && mode === "trainer") {
+    totalComments++;
     updateHUD();
     checkClear();
   }
@@ -785,15 +803,15 @@ commentInput.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   /* Resolved Dec 8, 2026 (Ben's search): on TikTok you CAN comment
      during a Live without breaking a like streak — commenting and
-     liking run together. So Enter just sends the comment and the
-     set keeps running. (Stopping taps for too long while typing
-     still costs you, because hearts keep expiring — see the
-     focus/blur handling below.) */
+     liking run together. So Enter just sends the comment; it never
+     touches the combo or the total. (Stopping taps for too long
+     while typing still costs you, because hearts keep expiring —
+     see the focus/blur handling below.) */
   sendComment(commentInput.value);
 });
 
-/* While the comment box is focused, the idle timer pauses (see loop)
-   — but balls still expire, so you can't linger on the keyboard. */
+/* While the comment box is focused, the combo timer pauses (see loop)
+   — but hearts still expire, so you can't linger on the keyboard. */
 commentInput.addEventListener("focus", () => { inputFocused = true; });
 commentInput.addEventListener("blur", () => {
   inputFocused = false;

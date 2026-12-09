@@ -4,17 +4,17 @@ A social media live "likes" trainer. Like a TikTok viewer contest — most likes
 
 Two modes:
 
-- **Trainer** (default): true to TikTok — likes are taps, not swipes. Bouncing hearts are the likes — TikTok-style red/pink gradient hearts. Tap them to catch them: a tap busts a cluster, so hearts stacked or lined up near your tap pop together and a lone heart pops alone. Keep tapping without stopping, and comment while you tap. If you stop, the set ends and your count banks. Hearts that sit too long pop and break your set. Every tap shows a finger pressing the heart, and caught likes float up as little hearts, just like a TikTok live.
+- **Trainer** (default): true to TikTok — likes are taps, not swipes. Bouncing hearts are the likes — TikTok-style red/pink gradient hearts. Tap them to catch them: a tap busts a cluster, so hearts stacked or lined up near your tap pop together and a lone heart pops alone. Keep tapping without stopping, and comment while you tap. Two scores, like TikTok's official Live Month contests: **TOTAL LIKES** is the running total — it only goes up, and it clears the level. **COMBO** is your current unbroken run (x1, x2, x3…) — stop tapping for about 2.5 seconds and the combo fades, but your total likes are never lost. Hearts that sit too long pop and break your combo (your total is safe). Every tap shows a finger pressing the heart, and caught likes float up as little hearts, just like a TikTok live.
 - **Slice Mode**: a fun arcade extra. Swipe across the hearts to slice them — every heart your swipe touches pops, +1 each. No sets, no levels, no comments — just slice as many as you can and beat your best run. (Deliberately not named after a certain fruit-slicing game — that name is trademarked.)
 
 ## How to play (Trainer)
 
 1. **Pick a level.** Level 1 is one finger, Level 2 is two fingers, Level 3 is three, Level 4 is four. Clearing a level unlocks the next one. The finger count is the level's design, not a hard lock — each level's ball count, speed, and expiry are tuned so Level 1 is comfortable with one finger and Level 4 needs all four to keep up.
 2. **Tap the hearts** to catch likes. Each heart caught is +1 like — a finger presses the heart and a little heart floats up. A tap busts a cluster: any hearts within about 50px of your tap pop along with the one you tapped, so a stacked or lined-up bunch clears in one tap and a lone heart pops alone. No swiping — TikTok likes are taps.
-3. **Keep tapping.** A set is one continuous burst of liking. Stop tapping for about 2.5 seconds and the set ends — your likes bank, and the next set starts from zero. The thin bar under your best score shows how much "keep tapping" time you have left.
+3. **Keep tapping to build your combo.** The combo is your current unbroken run, shown as x1, x2, x3… on the thin bar under your best combo. Stop tapping for about 2.5 seconds and the combo fades — but your total likes stay counted. The bar shows how much "keep tapping" time you have left before the combo fades.
 4. **Comment while you tap.** Fire a quick comment (🔥, "let's go", "W"…) with one finger while another finger keeps tapping likes — or type one in the comment box. Fake viewers are chatting in the feed the whole time.
-5. **Watch the hearts expire.** The ring around each heart is its timer. If a heart sits untapped too long, it pops and breaks your set. Higher levels give you less time.
-6. **Clear the level** by hitting the like target **and** sending the comment target in a single set:
+5. **Watch the hearts expire.** The ring around each heart is its timer. If a heart sits untapped too long, it pops and breaks your combo (your total is safe). Higher levels give you less time.
+6. **Clear the level** by hitting the like target **and** sending the comment target. Your totals count across the whole level — no need for one unbroken run, just like TikTok's Live Month contests:
 
    | Level | Fingers | Like target | Comments to send |
    |-------|---------|-------------|------------------|
@@ -23,9 +23,9 @@ Two modes:
    | 3 | 3 | 75 likes | 2 |
    | 4 | 4 | 100 likes | 2 |
 
-7. **High score** = most likes in a single set, tracked per level. It saves on your device and shows on the level select screen.
+7. **Best combo** = most likes in one unbroken run, tracked per level. It saves on your device and shows on the level select screen. Your total likes are the real contest score; the combo is the skill to chase.
 
-Doing well makes it harder: the fake viewer count climbs as you bank likes in a set, and the comment feed gets faster and busier at higher levels — like a live going viral.
+Doing well makes it harder: the fake viewer count climbs as your total likes climb, and the comment feed gets faster and busier at higher levels — like a live going viral.
 
 ## Slice Mode
 
@@ -49,12 +49,12 @@ The hearts and finger are drawn with inline SVG and emoji — no external image 
 - `app.js` — all the game logic, commented so you can follow it.
 - `README.md` — this file.
 
-## Open question (not baked in)
+## Resolved: Enter and commenting
 
-Does pressing Enter in the comment box end the set on TikTok, the same way stopping likes does? For now, Enter just sends the comment and the set keeps running — commenting and liking run together. The exact spot to change is marked with an `OPEN QUESTION` comment in `app.js`, in the comment input's Enter handler.
+Pressing Enter in the comment box just sends the comment — it never touches your combo or your total. On TikTok you can comment during a Live without breaking a like streak, and the game matches that: commenting and liking run together. (Stopping taps for too long while typing still costs you, because hearts keep expiring.)
 
 ## Ideas for later
 
 - A pop sound when you catch a heart.
-- A "gift" or "follow" notification you have to acknowledge mid-set.
-- A timer / endurance mode: how long can you keep one set alive?
+- A "gift" or "follow" notification you have to acknowledge mid-combo.
+- A timer / endurance mode: how long can you keep one combo alive?

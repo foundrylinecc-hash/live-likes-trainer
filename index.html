@@ -26,10 +26,10 @@
       <button id="menuBtnTop" type="button">Menu</button>
     </header>
 
-    <!-- HUD: current set vs. goal vs. best -->
+    <!-- HUD: current total vs. goal vs. best combo -->
     <div id="hud">
       <div class="hud-left">
-        <div class="set-label" id="setLabel">SET LIKES</div>
+        <div class="set-label" id="setLabel">TOTAL LIKES</div>
         <div class="set-likes-wrap">
           <svg class="hud-heart" viewBox="0 0 72 72" aria-hidden="true"><g transform="translate(36 36) scale(1.4) translate(-36 -36)"><path d="M36 58S16 46 16 30c0-7 5-12 11-12 4 0 7 2 9 5 2-3 5-5 9-5 6 0 11 5 11 12 0 16-20 28-20 28z" fill="url(#ttHeartGrad)"/></g></svg>
           <div class="set-likes" id="setLikes">0</div>
@@ -37,11 +37,11 @@
         <div class="target" id="targetText">Goal: 25 likes + 1 comment</div>
       </div>
       <div class="hud-right">
-        <div class="hs-label">BEST SET</div>
+        <div class="hs-label">BEST COMBO</div>
         <div class="hs-value" id="highScore">0</div>
         <div class="set-meter-wrap" id="setMeterWrap">
           <div id="setMeter"></div>
-          <span id="setMeterLabel">tap a ball to start a set</span>
+          <span id="setMeterLabel">tap a heart to start a combo</span>
         </div>
       </div>
     </div>
@@ -84,10 +84,11 @@
         <button id="modeSliceBtn" type="button" class="mode-tab">⚔️ Slice Mode</button>
       </div>
       <div class="howto" id="howtoTrainer">
-        <p>👇 <b>Tap the hearts</b> to catch likes. A tap busts a cluster — hearts stacked or lined up near your tap pop together. Keep tapping — if you stop, the set ends and your count banks.</p>
-        <p>💬 <b>Comment while you tap.</b> Fire a quick comment or type one — but don't stop liking.</p>
-        <p>⏱️ <b>Hearts expire.</b> If one sits too long it pops and breaks your set.</p>
-        <p>🏆 <b>Clear the level</b> by hitting the like target and sending the comments in one set.</p>
+        <p>👇 <b>Tap the hearts</b> to catch likes. A tap busts a cluster — hearts stacked or lined up near your tap pop together.</p>
+        <p>❤️ <b>Two scores, like the real contest.</b> TOTAL LIKES is your real score — it only goes up and it clears the level. COMBO is your current unbroken run (x1, x2, x3…) — stop tapping for about 2.5 seconds and it fades, but your total likes are never lost.</p>
+        <p>💬 <b>Comment while you tap.</b> Fire a quick comment or type one — commenting never breaks your streak.</p>
+        <p>⏱️ <b>Hearts expire.</b> If one sits too long it pops and breaks your combo — your total is safe.</p>
+        <p>🏆 <b>Clear the level</b> by hitting the like target and sending the comments. Your totals count across the whole level, like TikTok's Live Month contests.</p>
       </div>
       <div class="howto hidden" id="howtoSlice">
         <p>⚔️ <b>Swipe across the hearts</b> to slice them. Every heart your swipe touches pops — +1 each.</p>

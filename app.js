@@ -1085,13 +1085,15 @@ if (musicPrefOn) {
   document.addEventListener("pointerdown", armMusic);
 }
 
-/* ---------------- Pet rock googly eyes ---------------- */
-/* The pupils follow the pointer, so the rock watches you play. */
+/* ---------------- Googly eyes ---------------- */
+/* The pupils follow the pointer, so the rock and the streamer watch you play. */
 const petRockEl = $("petRock");
-if (petRockEl) {
-  const pupils = petRockEl.querySelectorAll(".pupil");
-  const eyes = petRockEl.querySelectorAll(".eye");
-  const moveEyes = (x, y) => {
+const sPupils = document.querySelectorAll(".s-eye-pupil");
+const sEyes = document.querySelectorAll(".s-eye");
+const moveEyes = (x, y) => {
+  if (petRockEl) {
+    const pupils = petRockEl.querySelectorAll(".pupil");
+    const eyes = petRockEl.querySelectorAll(".eye");
     eyes.forEach((eye, i) => {
       const r = eye.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -1100,9 +1102,18 @@ if (petRockEl) {
       const max = 5; /* pupils stay inside the white of the eye */
       pupils[i].style.transform = `translate(${(dx / d) * Math.min(max, d / 12)}px, ${(dy / d) * Math.min(max, d / 12)}px)`;
     });
-  };
-  document.addEventListener("pointermove", (e) => moveEyes(e.clientX, e.clientY), { passive: true });
-}
+  }
+  /* Silhouette pupils: same idea, in SVG units. */
+  sEyes.forEach((eye, i) => {
+    const r = eye.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const dx = x - cx, dy = y - cy;
+    const d = Math.hypot(dx, dy) || 1;
+    const max = 3.5;
+    sPupils[i].style.transform = `translate(${(dx / d) * Math.min(max, d / 14)}px, ${(dy / d) * Math.min(max, d / 14)}px)`;
+  });
+};
+document.addEventListener("pointermove", (e) => moveEyes(e.clientX, e.clientY), { passive: true });
 
 /* ---------------- Boot ---------------- */
 loadState();

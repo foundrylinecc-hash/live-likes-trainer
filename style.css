@@ -273,9 +273,13 @@ button { font-family: inherit; touch-action: manipulation; }
   transform: translateX(-50%);
 }
 
-#liveBg .fig-bob { animation: bob 3.2s ease-in-out infinite; }
+#liveBg .fig-bob {
+  animation: bob 3.2s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 200px 420px; /* sway pivots from his feet */
+}
 
-@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2.5deg); } 50% { transform: translateY(-7px) rotate(2.5deg); } }
 
 #liveBg .head-nod {
   animation: nod 2.6s ease-in-out infinite;

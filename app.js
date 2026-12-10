@@ -28,6 +28,13 @@
    Everything runs in the browser. No sign-in, no server.
    Scores save in localStorage on this device.
 
+   Backdrops: the play area's picture is switchable from the menu.
+   The live studio (streamer silhouette) is the default; there are
+   two built-in extras (dark stage, starfield) and a My Photo option
+   that stores the player's own downscaled picture on the device.
+   The picture drifts on a slow Ken Burns pan/zoom with a little
+   pointer parallax, under a soft dim so the hearts stay readable.
+
    Music is four real songs by Austin Barrett (Fed Sheeran), one per
    level, in music/ — each level plays its own song on loop, and the
    track switches when you change levels. A "Now Playing" strip above
@@ -165,6 +172,11 @@ let cleared = {};                                // { level: true }
 let sliceBest = 0;                               // best Slice Mode run (separate)
 let endlessBest = 0;                             // best Endless run (most likes in one run)
 let missionsDone = {};                           // { missionId: true } — finished side missions, saved per device
+let backdrop = "live";                           // play-area backdrop: "live" | "stage" | "stars" | "custom"
+let customBgData = null;                         // downscaled custom photo (data URL) or null
+
+/* Backdrop ids the picker offers. "live" is the default studio. */
+const BACKDROPS = ["live", "stage", "stars", "custom"];
 
 function loadState() {
   try {
@@ -175,6 +187,12 @@ function loadState() {
     sliceBest = parseInt(localStorage.getItem("llt.sliceBest") || "0", 10) || 0;
     endlessBest = parseInt(localStorage.getItem("llt.endlessBest") || "0", 10) || 0;
     missionsDone = JSON.parse(localStorage.getItem("llt.missions") || "{}");
+    backdrop = localStorage.getItem("llt.bg") || "live";
+    if (!BACKDROPS.includes(backdrop)) backdrop = "live";
+    customBgData = localStorage.getItem("llt.customBg") || null;
+    // Custom picked but the photo is gone (cleared storage, another
+    // device) — fall back to the default instead of an empty backdrop.
+    if (backdrop === "custom" && !customBgData) backdrop = "live";
   } catch (e) {
     highScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
     unlocked = 1;
@@ -182,6 +200,8 @@ function loadState() {
     sliceBest = 0;
     endlessBest = 0;
     missionsDone = {};
+    backdrop = "live";
+    customBgData = null;
   }
 }
 
@@ -193,6 +213,11 @@ function saveState() {
     localStorage.setItem("llt.sliceBest", String(sliceBest));
     localStorage.setItem("llt.endlessBest", String(endlessBest));
     localStorage.setItem("llt.missions", JSON.stringify(missionsDone));
+    localStorage.setItem("llt.bg", backdrop);
+    /* NOTE: llt.customBg is NOT written here. The photo data URL is
+       big, and saveState runs constantly (every banked combo). The
+       photo is saved once, by the upload handler, in its own
+       try/catch — a full store must never break a save. */
   } catch (e) { /* storage unavailable (private mode) — game still plays */ }
 }
 
@@ -235,6 +260,15 @@ const flushBannerEl = $("flushBanner");
 const missionLineEl = $("missionLine");
 const missionListEl = $("missionList");
 const missionBannerEl = $("missionBanner");
+const liveBgEl = $("liveBg");
+const customBgEl = $("customBg");
+const bgParallaxEl = $("bgParallax");
+const bgPhotoEl = $("bgPhoto");
+const bgCustomRowEl = $("bgCustomRow");
+const bgNoteEl = $("bgNote");
+const bgFileInputEl = $("bgFileInput");
+const bgChangeBtnEl = $("bgChangeBtn");
+const bgRemoveBtnEl = $("bgRemoveBtn");
 
 /* ---------------- Game state ---------------- */
 let gameState = "menu";      // "menu" | "playing" | "clear"
@@ -1255,9 +1289,11 @@ const LIVE_ALERTS = [
   "⭐ @zoe became a top fan",
 ];
 
-/* A gift emoji floats up the right side of the play area. */
+/* A gift emoji floats up the right side of the play area. Only
+   while the live-studio backdrop is active — the gifts live inside
+   #liveBg, so there's no point spawning them behind another backdrop. */
 setInterval(() => {
-  if (gameState !== "playing" || !giftLayer) return;
+  if (gameState !== "playing" || backdrop !== "live" || !giftLayer) return;
   const el = document.createElement("span");
   el.className = "gift-float";
   el.textContent = GIFT_EMOJIS[Math.floor(Math.random() * GIFT_EMOJIS.length)];
@@ -1268,11 +1304,163 @@ setInterval(() => {
 
 /* An alert banner pops up near the top of the play area now and then. */
 setInterval(() => {
-  if (gameState !== "playing" || !alertBanner) return;
+  if (gameState !== "playing" || backdrop !== "live" || !alertBanner) return;
   alertBanner.textContent = LIVE_ALERTS[Math.floor(Math.random() * LIVE_ALERTS.length)];
   alertBanner.classList.add("show");
   setTimeout(() => alertBanner.classList.remove("show"), 2400);
 }, 6000);
+
+/* ---------------- Custom backdrops ----------------
+   The play area's picture is switchable from the menu picker:
+   "live" (the default streamer studio), "stage" (dark stage
+   gradient), "stars" (twinkling starfield), or "custom" (the
+   player's own photo, stored on the device). Switching only
+   toggles layers and a background image — it never touches game
+   state, so it applies immediately and can never restart a run.
+   In practice the picker lives in the menu, so you pick between
+   games; if an in-game button is ever added, the same call works.
+   The custom layer stays pointer-events: none at z-index 0,
+   below the hearts, so it can never block a tap. */
+
+/* Show the selected backdrop, hide the other one. */
+function applyBackdrop() {
+  const isLive = backdrop === "live";
+  liveBgEl.style.display = isLive ? "" : "none";
+  customBgEl.classList.toggle("hidden", isLive);
+  if (isLive) return;
+  if (backdrop === "custom") {
+    bgPhotoEl.className = "bg-photo";
+    bgPhotoEl.style.backgroundImage = customBgData ? `url("${customBgData}")` : "none";
+  } else {
+    bgPhotoEl.style.backgroundImage = "";
+    bgPhotoEl.className = "bg-photo bg-" + backdrop; // bg-stage | bg-stars
+  }
+  updateParallax(lastPointer.x, lastPointer.y);
+}
+
+/* Pick a backdrop. "custom" with no photo stored opens the file
+   picker instead of switching to an empty backdrop. */
+function selectBackdrop(id) {
+  if (id === "custom" && !customBgData) { openBgPicker(); return; }
+  backdrop = id;
+  saveState(); // persists the llt.bg choice
+  applyBackdrop();
+  renderBackdropPicker();
+}
+
+function openBgPicker() { bgFileInputEl.click(); }
+
+/* Picker chrome: which option reads active, and the Change/Remove
+   row only shows when a custom photo is actually stored. */
+function renderBackdropPicker() {
+  document.querySelectorAll("#backdropOptions .bg-opt").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.bg === backdrop);
+  });
+  bgCustomRowEl.classList.toggle("hidden", !(backdrop === "custom" && customBgData));
+}
+
+/* Short note under the picker (saved, too big, not a photo…).
+   Fades on its own after a few seconds. */
+let bgNoteTimer = null;
+function showBgNote(msg) {
+  bgNoteEl.textContent = msg;
+  bgNoteEl.classList.remove("hidden");
+  clearTimeout(bgNoteTimer);
+  bgNoteTimer = setTimeout(() => bgNoteEl.classList.add("hidden"), 3500);
+}
+
+/* Shrink a picked photo to at most 1280px wide and re-encode it as
+   JPEG quality 0.7, so it fits in localStorage (~5MB). Calls done()
+   with the data URL, or shows a note and calls done(null) if the
+   file can't be read or drawn. */
+function downscalePhoto(file, done) {
+  const reader = new FileReader();
+  reader.onerror = () => { showBgNote("Couldn't read that photo — try another one."); done(null); };
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => { showBgNote("That file didn't look like a photo — try another one."); done(null); };
+    img.onload = () => {
+      const MAX_W = 1280;
+      const scale = Math.min(1, MAX_W / img.width);
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { showBgNote("Couldn't save that photo — try another one."); done(null); return; }
+      ctx.drawImage(img, 0, 0, w, h);
+      let dataUrl;
+      try { dataUrl = canvas.toDataURL("image/jpeg", 0.7); }
+      catch (e) { showBgNote("Couldn't save that photo — try another one."); done(null); return; }
+      done(dataUrl);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.querySelectorAll("#backdropOptions .bg-opt").forEach((btn) => {
+  btn.addEventListener("click", () => selectBackdrop(btn.dataset.bg));
+});
+bgChangeBtnEl.addEventListener("click", openBgPicker);
+bgRemoveBtnEl.addEventListener("click", () => {
+  try { localStorage.removeItem("llt.customBg"); } catch (e) { /* no-op */ }
+  customBgData = null;
+  if (backdrop === "custom") backdrop = "live";
+  saveState();
+  applyBackdrop();
+  renderBackdropPicker();
+  showBgNote("Photo removed — back to the live studio.");
+});
+bgFileInputEl.addEventListener("change", () => {
+  const file = bgFileInputEl.files && bgFileInputEl.files[0];
+  bgFileInputEl.value = ""; // let the same file be picked again later
+  if (!file) return; // user cancelled the picker — nothing changes
+  if (!file.type || file.type.indexOf("image/") !== 0) {
+    showBgNote("Pick an image file.");
+    return;
+  }
+  downscalePhoto(file, (dataUrl) => {
+    if (!dataUrl) return;
+    // Pre-check the size before touching storage: localStorage is
+    // ~5MB total, and a failed write must never lose the old photo.
+    if (dataUrl.length > 2000000) {
+      showBgNote("That photo is too big to save — try a smaller one.");
+      return;
+    }
+    try {
+      localStorage.setItem("llt.customBg", dataUrl);
+    } catch (e) {
+      showBgNote("That photo is too big to save — try a smaller one.");
+      return;
+    }
+    customBgData = dataUrl;
+    backdrop = "custom";
+    saveState(); // persists the llt.bg choice
+    applyBackdrop();
+    renderBackdropPicker();
+    showBgNote("Photo saved — it stays on this device.");
+  });
+});
+
+/* Backdrop parallax: the picture drifts a few px opposite the
+   pointer, so it feels alive without ever distracting from the
+   hearts. Subtle on purpose — max 8px sideways, 6px up/down.
+   The Ken Burns pan/zoom runs on the inner .bg-photo element, so
+   the two transforms compose instead of fighting. */
+let lastPointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+function updateParallax(x, y) {
+  lastPointer = { x, y };
+  if (backdrop === "live" || !bgParallaxEl) return;
+  const r = playArea.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const nx = Math.max(-1, Math.min(1, ((x - (r.left + r.width / 2)) / r.width) * 2));
+  const ny = Math.max(-1, Math.min(1, ((y - (r.top + r.height / 2)) / r.height) * 2));
+  bgParallaxEl.style.transform = `translate(${(-nx * 8).toFixed(1)}px, ${(-ny * 6).toFixed(1)}px)`;
+}
+document.addEventListener("pointermove", (e) => updateParallax(e.clientX, e.clientY), { passive: true });
+window.addEventListener("resize", () => updateParallax(lastPointer.x, lastPointer.y));
 
 /* ---------------- Comments ---------------- */
 function addFeedItem(name, msg, isYou) {
@@ -1650,3 +1838,5 @@ renderMissions();
 renderMenuMode();
 updateMissionLine();
 updateViewers();
+applyBackdrop();
+renderBackdropPicker();

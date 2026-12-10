@@ -116,6 +116,17 @@
         <div id="giftLayer"></div>
         <div id="alertBanner"></div>
       </div>
+      <!-- Custom backdrop layer: the player's own photo (or a built-in
+           extra), slowly panning/zooming with a soft dim so the hearts
+           stay readable. Same z-index as #liveBg (0), pointer-events:
+           none, so it never blocks a tap. Hidden while the default
+           live-studio backdrop is selected. -->
+      <div id="customBg" class="hidden" aria-hidden="true">
+        <div class="bg-parallax" id="bgParallax">
+          <div class="bg-photo" id="bgPhoto"></div>
+        </div>
+        <div class="bg-dim"></div>
+      </div>
       <div id="balls"></div>
       <canvas id="slashCanvas"></canvas>
       <div id="floatLayer"></div>
@@ -161,6 +172,23 @@
         <button id="modeTrainerBtn" type="button" class="mode-tab active">🎯 Trainer</button>
         <button id="modeSliceBtn" type="button" class="mode-tab">⚔️ Slice Mode</button>
         <button id="modeEndlessBtn" type="button" class="mode-tab">♾️ Endless</button>
+      </div>
+      <!-- Backdrop picker: which picture sits behind the hearts. The
+           live studio is the default; the choice saves on this device. -->
+      <div id="backdropPanel">
+        <div class="backdrop-title">🎨 Backdrop</div>
+        <div id="backdropOptions">
+          <button type="button" class="bg-opt active" data-bg="live">📺 Live Studio</button>
+          <button type="button" class="bg-opt" data-bg="stage">🎭 Dark Stage</button>
+          <button type="button" class="bg-opt" data-bg="stars">✨ Starfield</button>
+          <button type="button" class="bg-opt" data-bg="custom">🖼️ My Photo</button>
+        </div>
+        <div id="bgCustomRow" class="hidden">
+          <button type="button" id="bgChangeBtn" class="ghost">Change photo…</button>
+          <button type="button" id="bgRemoveBtn" class="ghost">Remove photo</button>
+        </div>
+        <div id="bgNote" class="bg-note hidden"></div>
+        <input type="file" id="bgFileInput" accept="image/*" class="hidden">
       </div>
       <div class="howto" id="howtoTrainer">
         <p>👇 <b>Tap the hearts</b> to catch likes. A tap busts a cluster — hearts stacked or lined up near your tap pop together.</p>

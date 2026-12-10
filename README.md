@@ -45,6 +45,19 @@ The hearts and finger are drawn with inline SVG and emoji — no external image 
 
 The play area looks like a real live now (Options A + C combined): an animated streamer silhouette bobs, nods, and gestures behind the hearts, with a pulsing ring light, a shelf, and a lamp — and live-UI distractions keep pulling your eye away: a @dj_live avatar chip in the corner, gift emojis floating up the side, and occasional alert banners. The background never blocks a tap and never touches any score. The game's own comment feed and viewer count cover the scrolling feed and the jumping viewers.
 
+## Custom backdrops
+
+The picture behind the hearts is switchable from the **🎨 Backdrop** picker on the menu. Four options:
+
+- **📺 Live Studio** — the default: the animated streamer silhouette in the room, with the gift emojis and alert banners.
+- **🎭 Dark Stage** — a dark stage gradient with soft pink and blue light.
+- **✨ Starfield** — a slowly twinkling night sky.
+- **🖼️ My Photo** — your own picture as the backdrop.
+
+**My Photo:** tap it and pick an image from your device. The game shrinks it to at most 1280px wide and saves it as a JPEG on your device (localStorage) — it never leaves the device, and it only lives on the device you picked it on. Picking a photo that's still too big to store just shows a short note and keeps your old backdrop; nothing breaks. **Change photo…** swaps it for another one, **Remove photo** deletes it and goes back to the Live Studio.
+
+The photo slowly pans and zooms (a Ken Burns drift, about 36 seconds a loop) and shifts a few pixels opposite your finger while you play, so it feels alive without ever distracting from the hearts. A soft dark overlay sits over it so the hearts stay readable over a bright photo. Switching backdrops applies instantly and never restarts a game in progress — the picker lives in the menu, so you pick between games. Your choice saves on your device, and the Live Studio stays the default until you pick something else.
+
 ## Files
 
 - `index.html` — the page: live header, score HUD, play area, comment feed, comment controls, level select and level-clear screens.

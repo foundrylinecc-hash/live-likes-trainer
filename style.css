@@ -457,6 +457,76 @@ button { font-family: inherit; touch-action: manipulation; }
 
 #liveBg #alertBanner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---------- Custom backdrops ----------
+   A second backdrop layer, same z-index as #liveBg (0), below the
+   hearts. Only one backdrop is visible at a time: the live studio
+   (#liveBg, the default) or this one. The picture sits inside an
+   oversized parallax wrapper (JS shifts it a few px opposite the
+   pointer) and drifts on a slow Ken Burns pan/zoom, with a soft
+   dark overlay so the hearts stay readable over a bright photo.
+   The whole layer is pointer-events: none — it can never block a tap. */
+#customBg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bg-parallax {
+  position: absolute;
+  inset: -6%;
+  will-change: transform;
+  transition: transform .3s ease-out;
+}
+.bg-photo {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  animation: kenBurns 36s ease-in-out infinite alternate;
+}
+@keyframes kenBurns {
+  0% { transform: scale(1.06) translate(0%, 0%); }
+  50% { transform: scale(1.14) translate(-1.5%, 1%); }
+  100% { transform: scale(1.08) translate(1.5%, -1%); }
+}
+.bg-stage {
+  background:
+    radial-gradient(600px 300px at 30% 0%, rgba(225, 29, 72, .28), transparent 60%),
+    radial-gradient(500px 300px at 80% 100%, rgba(59, 130, 246, .30), transparent 60%),
+    linear-gradient(180deg, #17121c 0%, #0d0a12 100%);
+}
+.bg-stars {
+  background-color: #04040c;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent),
+    radial-gradient(1px 1px at 32% 68%, #fff, transparent),
+    radial-gradient(2px 2px at 68% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 82% 52%, #c7d2fe, transparent),
+    radial-gradient(1.5px 1.5px at 48% 38%, #fff, transparent),
+    radial-gradient(1px 1px at 8% 78%, #fff, transparent),
+    radial-gradient(2px 2px at 90% 84%, #ffe9f3, transparent),
+    radial-gradient(1px 1px at 58% 88%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 24% 48%, #bae6fd, transparent),
+    radial-gradient(1px 1px at 74% 36%, #fff, transparent);
+  animation: kenBurns 36s ease-in-out infinite alternate, starTwinkle 5s ease-in-out infinite alternate;
+}
+@keyframes starTwinkle {
+  0%, 100% { opacity: .8; }
+  50% { opacity: 1; }
+}
+/* Tune this number if hearts are hard to read over a bright photo. */
+.bg-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-photo { animation: none; }
+  .bg-parallax { transition: none; }
+}
+
 /* Slash trail canvas (Slice Mode): the swipe's glowing slash, drawn in JS. */
 #slashCanvas {
   position: absolute;
@@ -844,6 +914,22 @@ button { font-family: inherit; touch-action: manipulation; }
 }
 
 .mode-tab.active { background: #e11d48; border-color: #e11d48; }
+
+/* ---------- Backdrop picker (menu) ---------- */
+#backdropPanel { width: 100%; max-width: 420px; margin-bottom: 16px; text-align: left; }
+.backdrop-title { font-size: 15px; font-weight: 900; margin-bottom: 8px; }
+#backdropOptions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bg-opt {
+  min-height: 46px; border-radius: 12px; border: 1px solid #3f3f46;
+  background: #1f1f24; color: #fff; font-size: 15px; font-weight: 800;
+}
+.bg-opt.active { background: #e11d48; border-color: #e11d48; }
+#bgCustomRow { display: flex; gap: 8px; margin-top: 8px; }
+#bgCustomRow .ghost {
+  flex: 1; min-height: 40px; border-radius: 999px; border: 1px solid #3f3f46;
+  background: #26262c; color: #fff; font-size: 14px; font-weight: 800;
+}
+.bg-note { font-size: 13px; color: #a1a1aa; margin-top: 8px; }
 
 /* ---------- Slice Mode / Endless panels (menu) ---------- */
 #slicePanel, #endlessPanel { width: 100%; max-width: 420px; display: grid; gap: 10px; }

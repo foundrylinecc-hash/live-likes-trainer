@@ -737,8 +737,11 @@ function loop(ts) {
       continue;
     }
 
-    if (!comboActive) {
-      // No combo running yet: balls bounce in attract mode, clock paused.
+    if (!comboActive && !b.trap) {
+      // No combo running yet: GOOD balls bounce in attract mode, clock paused.
+      // Trap balls keep their clock running even in attract mode, so they
+      // cycle out instead of piling up and flooding the field — a trap you
+      // never tap should not sit there forever blocking good hearts.
       b.bornAt = now;
       b.ringFg.style.strokeDashoffset = 0;
       b.el.classList.remove("danger");

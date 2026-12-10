@@ -557,17 +557,39 @@ function playAreaPoint(e) {
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
 
+/* Near-miss taps in Trainer: a finger is wider than a 64px heart, so
+   a tap that lands on empty space but near a heart should still pop
+   it. Traps never trigger on a near-miss — only a direct tap on a
+   trap costs likes. */
+const NEAR_TAP_RADIUS = 70;
+
 /* Slice Mode swipe: pointerdown starts a swipe (and slices at the
    touch point), pointermove slices along the path and grows the
    slash trail, pointerup/cancel ends it. Multiple fingers swipe
-   independently (tracked by pointerId). Trainer ignores these. */
+   independently (tracked by pointerId). Trainer uses pointerdown
+   for the near-miss catch below. */
 playArea.addEventListener("pointerdown", (e) => {
-  if (mode !== "slice" || gameState !== "playing") return;
-  e.preventDefault();
+  if (gameState !== "playing") return;
+  if (mode === "slice") {
+    e.preventDefault();
+    const p = playAreaPoint(e);
+    swipePointers.set(e.pointerId, p);
+    sliceAlong(p.x, p.y, p.x, p.y);
+    try { playArea.setPointerCapture(e.pointerId); } catch (err) { /* no-op */ }
+    return;
+  }
+  // Trainer: a tap that lands on a heart is handled by the heart's
+  // own pointerdown. Anything else is a near-miss — catch the
+  // nearest live good heart within reach.
+  if (e.target.closest && e.target.closest(".ball")) return;
   const p = playAreaPoint(e);
-  swipePointers.set(e.pointerId, p);
-  sliceAlong(p.x, p.y, p.x, p.y);
-  try { playArea.setPointerCapture(e.pointerId); } catch (err) { /* no-op */ }
+  let best = null, bestD = NEAR_TAP_RADIUS;
+  for (const b of balls) {
+    if (b.popped || b.trap) continue;
+    const d = Math.hypot(b.x + BALL_SIZE / 2 - p.x, b.y + BALL_SIZE / 2 - p.y);
+    if (d < bestD) { bestD = d; best = b; }
+  }
+  if (best) popBall(best, e.clientX, e.clientY);
 });
 
 playArea.addEventListener("pointermove", (e) => {

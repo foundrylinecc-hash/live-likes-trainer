@@ -126,6 +126,23 @@ const FLUSH_NEED = 5;       // same-color pops in a row for a flush
 const FLUSH_BONUS = 10;     // bonus likes on a flush
 const FLUSH_SLOW_MS = 5000; // hearts move at half speed this long after a flush
 
+/* ---------------- Side missions ----------------
+   Three little jobs that run alongside the levels, so there's
+   something to chase after the four levels are cleared:
+   - hot-streak: hit a 25-combo in one run (Trainer or Endless).
+   - clean-hands: clear a Trainer level without tapping a trap.
+   - no-drop: clear a Trainer level without letting a single good
+     heart expire.
+   A finished mission stays done on this device (localStorage).
+   They are about choosing and surviving, not twitch speed — the
+   old-carpenter-hands answer to "more play". */
+const MISSIONS = [
+  { id: "hot-streak",  icon: "🔥", name: "Hot Streak",  desc: "Hit a 25-combo in one run (Trainer or Endless)" },
+  { id: "clean-hands", icon: "🧤", name: "Clean Hands", desc: "Clear a level without tapping a trap heart" },
+  { id: "no-drop",     icon: "💧", name: "No Drop",     desc: "Clear a level without letting a heart expire" },
+];
+const HOT_STREAK_NEED = 25;
+
 /* Fake viewers for the comment feed. */
 const FAKE_NAMES = [
   "lil_mama", "dj_kev", "roofking88", "texas_t", "nana_v", "bigdre",
@@ -147,6 +164,7 @@ let unlocked = 1;                                // highest level available
 let cleared = {};                                // { level: true }
 let sliceBest = 0;                               // best Slice Mode run (separate)
 let endlessBest = 0;                             // best Endless run (most likes in one run)
+let missionsDone = {};                           // { missionId: true } — finished side missions, saved per device
 
 function loadState() {
   try {
@@ -156,12 +174,14 @@ function loadState() {
     cleared = JSON.parse(localStorage.getItem("llt.cleared") || "{}");
     sliceBest = parseInt(localStorage.getItem("llt.sliceBest") || "0", 10) || 0;
     endlessBest = parseInt(localStorage.getItem("llt.endlessBest") || "0", 10) || 0;
+    missionsDone = JSON.parse(localStorage.getItem("llt.missions") || "{}");
   } catch (e) {
     highScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
     unlocked = 1;
     cleared = {};
     sliceBest = 0;
     endlessBest = 0;
+    missionsDone = {};
   }
 }
 
@@ -172,6 +192,7 @@ function saveState() {
     localStorage.setItem("llt.cleared", JSON.stringify(cleared));
     localStorage.setItem("llt.sliceBest", String(sliceBest));
     localStorage.setItem("llt.endlessBest", String(endlessBest));
+    localStorage.setItem("llt.missions", JSON.stringify(missionsDone));
   } catch (e) { /* storage unavailable (private mode) — game still plays */ }
 }
 
@@ -211,6 +232,9 @@ const flushMeterEl = $("flushMeter");
 const flushDotsEl = $("flushDots");
 const flushLabelEl = $("flushLabel");
 const flushBannerEl = $("flushBanner");
+const missionLineEl = $("missionLine");
+const missionListEl = $("missionList");
+const missionBannerEl = $("missionBanner");
 
 /* ---------------- Game state ---------------- */
 let gameState = "menu";      // "menu" | "playing" | "clear"
@@ -226,6 +250,7 @@ let flushColor = null;       // color object of the current flush run, or null
 let flushCount = 0;          // same-color pops in a row right now
 let flushTotal = 0;          // flushes hit this level (shown on the clear screen)
 let flushSlowUntil = 0;      // performance.now() timestamp: hearts half-speed until then
+let runStats = { trapTapped: false, expired: 0, maxCombo: 0 }; // this run's mission tracking — reset on every start
 let endlessLives = ENDLESS_LIVES; // lives left in the current Endless run
 let endlessStartedAt = 0;    // performance.now() when the Endless run started
 let endlessStage = 0;        // ramp stage (totalLikes / 25), drives speed + music
@@ -286,6 +311,7 @@ function showMenu() {
   combo = 0;
   menuMode = mode; // open the menu on the mode you were just playing
   renderLevels();
+  renderMissions();
   renderMenuMode();
   updateModeUI();
   clearOverlay.classList.add("hidden");
@@ -339,6 +365,7 @@ function startLevel(l) {
   flushTotal = 0;
   flushSlowUntil = 0;
   updateFlushMeter();
+  resetRunStats();
   totalLikes = 0;
   totalComments = 0;
   viewers = LEVELS[l].baseViewers;
@@ -410,6 +437,7 @@ function startEndless() {
   flushTotal = 0;
   flushSlowUntil = 0;
   updateFlushMeter();
+  resetRunStats();
   totalLikes = 0;
   totalComments = 0;
   endlessLives = ENDLESS_LIVES;
@@ -526,6 +554,7 @@ function updateModeUI() {
   setLabelEl.textContent = isSlice ? "SLICED" : "TOTAL LIKES";
   setMeterWrap.style.display = isSlice ? "none" : "";
   flushMeterEl.style.display = isSlice ? "none" : "";
+  missionLineEl.style.display = isSlice ? "none" : "";
   feedWrap.style.display = isSlice ? "none" : "";
   controlsEl.style.display = isSlice ? "none" : "";
   tapHintText.textContent = isSlice
@@ -634,6 +663,8 @@ function popBall(ball, clientX, clientY) {
   // of a cluster, so a good tap near a trap stays safe.
   if (ball.trap) {
     ball.popped = true;
+    runStats.trapTapped = true; // Clean Hands is blown for this run
+    updateMissionLine();
     const lost = Math.min(TRAP_PENALTY, totalLikes);
     totalLikes -= lost;
     const area = playArea.getBoundingClientRect();
@@ -687,6 +718,9 @@ function popBall(ball, clientX, clientY) {
     removeBall(b);
   }
 
+  // Track the run's best combo for the Hot Streak mission.
+  if (combo > runStats.maxCombo) runStats.maxCombo = combo;
+  checkMissions(false);
   playPop(); // one quiet pop per tap, even if a cluster pops
   refreshHUD();
   updateViewers();
@@ -754,6 +788,72 @@ function showFlushBanner(color) {
   flushBannerEl.classList.add("show");
 }
 
+/* ---------------- Side missions ---------------- */
+function resetRunStats() {
+  runStats = { trapTapped: false, expired: 0, maxCombo: 0 };
+  updateMissionLine();
+}
+
+/* The mission line under the flush meter: one compact line showing
+   where this run stands on each mission. */
+function updateMissionLine() {
+  if (!missionLineEl) return;
+  const hot = missionsDone["hot-streak"]
+    ? "🔥 done"
+    : `🔥 ${Math.min(runStats.maxCombo, HOT_STREAK_NEED)}/${HOT_STREAK_NEED}`;
+  const clean = missionsDone["clean-hands"]
+    ? "🧤 done"
+    : runStats.trapTapped ? "🧤 ✗ trap tapped" : "🧤 clean so far";
+  const nodrop = missionsDone["no-drop"]
+    ? "💧 done"
+    : runStats.expired === 0 ? "💧 no drops yet" : `💧 ${runStats.expired} dropped`;
+  missionLineEl.textContent = `🎯 ${hot} · ${clean} · ${nodrop}`;
+}
+
+/* The menu's mission checklist: each mission with its description
+   and a ✓ once it's done on this device. */
+function renderMissions() {
+  if (!missionListEl) return;
+  missionListEl.innerHTML = "";
+  for (const m of MISSIONS) {
+    const done = !!missionsDone[m.id];
+    const item = document.createElement("div");
+    item.className = "mission-item" + (done ? " done" : "");
+    item.innerHTML =
+      `<span class="mission-check">${done ? "✓" : "○"}</span>` +
+      `<span class="mission-text"><span class="mission-name">${m.icon} ${m.name}</span>` +
+      `<span class="mission-desc">${m.desc}</span></span>`;
+    missionListEl.appendChild(item);
+  }
+}
+
+/* Finish a mission: save it, celebrate it, refresh the displays.
+   A mission already done stays done — no double banner. */
+function completeMission(id) {
+  if (missionsDone[id]) return;
+  const m = MISSIONS.find((x) => x.id === id);
+  if (!m) return;
+  missionsDone[id] = true;
+  saveState();
+  missionBannerEl.textContent = `🎯 ${m.name} — DONE!`;
+  missionBannerEl.classList.remove("show");
+  void missionBannerEl.offsetWidth; /* restart the animation */
+  missionBannerEl.classList.add("show");
+  playFlush();
+  showToast(`Side mission done: ${m.name}!`);
+  updateMissionLine();
+  renderMissions();
+}
+
+/* Check the missions that can complete mid-run (Hot Streak) and the
+   ones that complete at a level clear (Clean Hands, No Drop). */
+function checkMissions(atClear) {
+  if (runStats.maxCombo >= HOT_STREAK_NEED) completeMission("hot-streak");
+  if (!atClear || mode !== "trainer") return;
+  if (!runStats.trapTapped) completeMission("clean-hands");
+  if (runStats.expired === 0) completeMission("no-drop");
+}
+
 /* A heart sat untapped past its lifetime. A good heart pops and breaks
    the combo (total kept). A trap heart just fades away, no penalty —
    letting a trap expire is the safe play. */
@@ -763,7 +863,14 @@ function expireBall(ball) {
   ball.el.classList.add("expiring");
   setTimeout(() => ball.el.remove(), 220);
   removeBall(ball);
-  if (!ball.trap && comboActive) resetCombo("expired");
+  if (!ball.trap) {
+    // A good heart expired — No Drop is blown for this run.
+    if (mode === "trainer" || mode === "endless") {
+      runStats.expired++;
+      updateMissionLine();
+    }
+    if (comboActive) resetCombo("expired");
+  }
   if (mode === "endless" && !ball.trap) loseLife("expired");
 }
 
@@ -965,6 +1072,7 @@ function checkClear() {
 }
 
 function clearLevel() {
+  checkMissions(true); // Clean Hands / No Drop are decided by the whole run
   bankCombo();
   const likes = totalLikes;
   const best = highScores[level] || 0;
@@ -1091,6 +1199,7 @@ function updateMeter(now) {
 function refreshHUD() {
   if (mode === "endless") updateEndlessHUD();
   else updateHUD();
+  updateMissionLine();
 }
 
 function updateHUD() {
@@ -1537,5 +1646,7 @@ document.addEventListener("pointermove", (e) => moveEyes(e.clientX, e.clientY), 
 /* ---------------- Boot ---------------- */
 loadState();
 renderLevels();
+renderMissions();
 renderMenuMode();
+updateMissionLine();
 updateViewers();

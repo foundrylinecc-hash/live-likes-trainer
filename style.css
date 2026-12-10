@@ -155,6 +155,37 @@ button { font-family: inherit; touch-action: manipulation; }
 }
 .flush-label { font-size: 11px; color: #a1a1aa; }
 
+/* Side-mission line: one compact line under the flush meter showing
+   where this run stands on each mission. */
+.mission-line { font-size: 11px; color: #d4d4d8; margin-top: 4px; }
+
+/* Big center-screen mission banner, gold like a completed job. */
+#missionBanner {
+  position: absolute; left: 50%; top: 52%;
+  transform: translate(-50%, -50%) scale(.6);
+  z-index: 5; pointer-events: none;
+  font-size: 30px; font-weight: 900; letter-spacing: .02em;
+  color: #fbbf24; opacity: 0; white-space: nowrap;
+  text-shadow: 0 0 18px rgba(251, 191, 36, .8), 0 2px 0 rgba(0,0,0,.4);
+}
+#missionBanner.show { animation: flushPop 1.8s ease-out forwards; }
+
+/* Side Missions panel on the menu: checklist of the three jobs. */
+#missionsPanel { width: 100%; max-width: 420px; margin-bottom: 16px; text-align: left; }
+.missions-title { font-size: 15px; font-weight: 900; margin-bottom: 8px; }
+.mission-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: #1f1f24; border: 1px solid #3f3f46; border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 8px;
+}
+.mission-item.done { border-color: #4ade80; }
+.mission-check { font-size: 18px; font-weight: 900; color: #a1a1aa; line-height: 1.2; }
+.mission-item.done .mission-check { color: #4ade80; }
+.mission-text { display: flex; flex-direction: column; gap: 1px; }
+.mission-name { font-size: 15px; font-weight: 800; }
+.mission-desc { font-size: 13px; color: #a1a1aa; }
+.mission-item.done .mission-desc { color: #86efac; }
+
 /* Big center-screen FLUSH! banner. */
 #flushBanner {
   position: absolute; left: 50%; top: 38%;

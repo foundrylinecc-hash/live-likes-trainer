@@ -47,6 +47,7 @@
           </div>
           <span class="flush-label" id="flushLabel">flush: 5 same-color hearts in a row</span>
         </div>
+        <div class="mission-line" id="missionLine">🎯 Missions: —</div>
       </div>
       <div class="hud-right">
         <div class="hs-label">BEST COMBO</div>
@@ -119,6 +120,7 @@
       <canvas id="slashCanvas"></canvas>
       <div id="floatLayer"></div>
       <div id="flushBanner" aria-hidden="true"></div>
+      <div id="missionBanner" aria-hidden="true"></div>
       <div id="tapHint"><span class="tap-hint-finger">👇</span><span id="tapHintText">tap a heart to start</span></div>
       <div id="setToast"></div>
     </main>
@@ -168,6 +170,7 @@
         <p>⏱️ <b>Hearts expire.</b> If one sits too long it pops and breaks your combo — your total is safe.</p>
         <p>💣 <b>Watch for trap hearts.</b> Dark gray hearts with a white X are booby traps — tap one and you lose 5 likes and your combo breaks. They're the wrong color on purpose, so don't tap them. Let one expire and it just fades away, no harm done.</p>
         <p>🏆 <b>Clear the level</b> by hitting the like target and sending the comments. Your totals count across the whole level, like TikTok's Live Month contests.</p>
+        <p>🎯 <b>Side missions.</b> Three little jobs run alongside every level — hit a 25-combo, clear a level without touching a trap, clear a level without letting a single heart expire. Finish one and it stays done on this device. Your progress shows under the flush meter while you play.</p>
       </div>
       <div class="howto hidden" id="howtoSlice">
         <p>⚔️ <b>Swipe across the hearts</b> to slice them. Every heart your swipe touches pops — +1 each.</p>
@@ -181,6 +184,11 @@
         <p>🎨 <b>Flush still works.</b> Five same-color hearts in a row is still a flush — +10 likes and the hearts slow down for 5 seconds.</p>
         <p>🎵 <b>The music cycles.</b> Every 25 likes the song changes — all four Austin Barrett tracks, round and round.</p>
         <p>🏆 <b>Beat your best.</b> Your best Endless run saves on this device.</p>
+        <p>🎯 <b>Hot Streak counts here too.</b> Hit a 25-combo in Endless and that side mission is done.</p>
+      </div>
+      <div id="missionsPanel">
+        <div class="missions-title">🎯 Side Missions</div>
+        <div id="missionList"></div>
       </div>
       <div id="levelGrid"></div>
       <div id="slicePanel" class="hidden">

@@ -71,6 +71,16 @@ Tap the ♫ button in the top bar to play the soundtrack — four real songs by 
 
 Pressing Enter in the comment box just sends the comment — it never touches your combo or your total. On TikTok you can comment during a Live without breaking a like streak, and the game matches that: commenting and liking run together. (Stopping taps for too long while typing still costs you, because hearts keep expiring.)
 
+## Side Missions
+
+Three little jobs run alongside the levels, so there's something to chase after the four levels are cleared. They save on your device once done:
+
+- **🔥 Hot Streak** — hit a 25-combo in one run (Trainer or Endless).
+- **🧤 Clean Hands** — clear a level without tapping a trap heart.
+- **💧 No Drop** — clear a level without letting a single good heart expire.
+
+Your progress shows in one line under the flush meter while you play, and the menu has the full checklist.
+
 ## Ideas for later
 
 - A "gift" or "follow" notification you have to acknowledge mid-combo.

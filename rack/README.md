@@ -7,10 +7,14 @@ see what goes where.
 
 - A standard 15-ball triangle rack for 2.25 in (57.15 mm) pool balls.
 - On the top face of the frame, along the two side edges, it carries ball
-  icons that show the placement:
-  - **Apex (front top narrow edge): the 1-ball.**
+  icons that show the placement — just a solid or a stripe image, no
+  numbers:
+  - **Apex (front top narrow edge): solid (the 1-ball).**
   - **Left edge, going down: solid, stripe, solid, stripe.**
   - **Right edge, going down: stripe, solid, stripe, solid.**
+- The icons are 10 mm circles that sit fully inside the frame band, so
+  there is no bubble past the outline at the apex — clean for cutting
+  or 3D printing.
 - The 8-ball sits in the center, and the two back corners hold one solid
   and one stripe, per the official rules. Everything else follows the
   alternating house pattern.
@@ -37,7 +41,9 @@ Back corners: 13 (stripe) and 7 (solid) — one of each.
   Layers:
   - `OUTLINE` — outer triangle (cut this).
   - `INNER` — inner triangle opening (cut this).
-  - `ENGRAVE` — ball icons + numbers on the top face (engrave this).
+  - `ENGRAVE` — ball icons on the top face (engrave this). Solid icons:
+    fill the circle. Stripe icons: fill only the band between the two
+    lines. No numbers on the icons.
   - `BALLS` — ball positions, reference only (do not cut).
   - `TEXT` — title and notes.
 - `make_rack.py` — the generator script. Edit the `ROWS` layout or the
@@ -49,16 +55,18 @@ Back corners: 13 (stripe) and 7 (solid) — one of each.
 - Frame width (top face): 12 mm — the flat band the icons sit on.
 - Ball-to-frame clearance: 1.0 mm.
 - Overall size: see the drawing.
-- Icons on the frame are ~21 mm circles with the ball number; stripe
-  balls get a band across the icon.
+- Icons on the frame are 10 mm circles, no numbers — a filled circle
+  means solid, a circle with a band means stripe. They sit fully
+  inside the frame band.
 
 ## How to get it made
 
 1. Take `rack-cad.dxf` to a laser-cutting/engraving shop (or a makerspace
    with a laser). Cut the OUTLINE and INNER layers from 6–12 mm hardwood,
    acrylic, or aluminum.
-2. Engrave the ENGRAVE layer on the top face — the icons and numbers.
-   Fill the engraving with paint or epoxy if you want the icons to pop.
+2. Engrave the ENGRAVE layer on the top face — the icons. Fill solid
+   icons in completely; fill only the band on stripe icons. Fill the
+   engraving with paint or epoxy if you want the icons to pop.
 3. Or: print `rack-top-view.svg` at full size, glue it to a wood triangle
    as a drilling/painting template, and paint the icons on by hand.
 

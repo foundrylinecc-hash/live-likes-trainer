@@ -41,6 +41,12 @@
           <div class="set-likes" id="setLikes">0</div>
         </div>
         <div class="target" id="targetText">Goal: 25 likes + 1 comment</div>
+        <div class="flush-meter" id="flushMeter">
+          <div class="flush-dots" id="flushDots">
+            <span class="flush-dot"></span><span class="flush-dot"></span><span class="flush-dot"></span><span class="flush-dot"></span><span class="flush-dot"></span>
+          </div>
+          <span class="flush-label" id="flushLabel">flush: 5 same-color hearts in a row</span>
+        </div>
       </div>
       <div class="hud-right">
         <div class="hs-label">BEST COMBO</div>
@@ -112,6 +118,7 @@
       <div id="balls"></div>
       <canvas id="slashCanvas"></canvas>
       <div id="floatLayer"></div>
+      <div id="flushBanner" aria-hidden="true"></div>
       <div id="tapHint"><span class="tap-hint-finger">👇</span><span id="tapHintText">tap a heart to start</span></div>
       <div id="setToast"></div>
     </main>

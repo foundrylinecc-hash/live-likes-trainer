@@ -73,10 +73,10 @@ const RING_C = 2 * Math.PI * RING_R;     // ring circumference
    floating "+1" hearts, and the HUD heart. No external image files. */
 const HEART_PATH =
   "M36 58S16 46 16 30c0-7 5-12 11-12 4 0 7 2 9 5 2-3 5-5 9-5 6 0 11 5 11 12 0 16-20 28-20 28z";
-const heartSVG = (cls) =>
+const heartSVG = (cls, color) =>
   `<svg class="${cls}" viewBox="0 0 72 72" aria-hidden="true">` +
   `<g transform="translate(36 36) scale(1.4) translate(-36 -36)">` +
-  `<path d="${HEART_PATH}" fill="url(#ttHeartGrad)"/>` +
+  `<path d="${HEART_PATH}" fill="${color ? color.fill : "url(#ttHeartGrad)"}"/>` +
   `<ellipse cx="27" cy="24" rx="6" ry="3.5" fill="#fff" opacity="0.45" transform="rotate(-25 27 24)"/>` +
   `</g></svg>`;
 
@@ -95,6 +95,20 @@ const trapSVG = (cls) =>
 /* Trap hearts: how often one spawns, and what tapping one costs. */
 const TRAP_CHANCE = 0.2;   // ~1 in 5 hearts is a trap (Trainer mode only)
 const TRAP_PENALTY = 5;    // likes lost when you tap a trap
+
+/* Flush colors: good Trainer hearts come in 4 colors. Pop 5 of the
+   same color in a row — without dropping the combo streak — and
+   that's a FLUSH: +10 bonus likes and hearts slow to half speed
+   for 5 seconds. Slice Mode stays classic pink; traps stay dark. */
+const FLUSH_COLORS = [
+  { name: "pink",  fill: "#ff2d55", dark: "#d61f45" },
+  { name: "gold",  fill: "#f5b301", dark: "#b97f00" },
+  { name: "blue",  fill: "#38bdf8", dark: "#0284c7" },
+  { name: "green", fill: "#4ade80", dark: "#16a34a" },
+];
+const FLUSH_NEED = 5;       // same-color pops in a row for a flush
+const FLUSH_BONUS = 10;     // bonus likes on a flush
+const FLUSH_SLOW_MS = 5000; // hearts move at half speed this long after a flush
 
 /* Fake viewers for the comment feed. */
 const FAKE_NAMES = [
@@ -173,6 +187,10 @@ const alertBanner = $("alertBanner");
 const musicBtn = $("musicBtn");
 const nowPlayingEl = $("nowPlaying");
 const npTitleEl = $("npTitle");
+const flushMeterEl = $("flushMeter");
+const flushDotsEl = $("flushDots");
+const flushLabelEl = $("flushLabel");
+const flushBannerEl = $("flushBanner");
 
 /* ---------------- Game state ---------------- */
 let gameState = "menu";      // "menu" | "playing" | "clear"
@@ -184,6 +202,10 @@ let balls = [];              // live ball objects
 let ballSeq = 0;
 let comboActive = false;     // is an unbroken tapping run currently live?
 let combo = 0;               // likes in the current combo (unbroken run)
+let flushColor = null;       // color object of the current flush run, or null
+let flushCount = 0;          // same-color pops in a row right now
+let flushTotal = 0;          // flushes hit this level (shown on the clear screen)
+let flushSlowUntil = 0;      // performance.now() timestamp: hearts half-speed until then
 let totalLikes = 0;          // cumulative likes in this level attempt — never resets
 let totalComments = 0;       // cumulative comments in this level attempt
 let lastTapAt = 0;           // timestamp of the last ball tap
@@ -277,6 +299,11 @@ function startLevel(l) {
   clearBalls();
   comboActive = false;
   combo = 0;
+  flushColor = null;
+  flushCount = 0;
+  flushTotal = 0;
+  flushSlowUntil = 0;
+  updateFlushMeter();
   totalLikes = 0;
   totalComments = 0;
   viewers = LEVELS[l].baseViewers;
@@ -341,6 +368,7 @@ function updateModeUI() {
   levelNumEl.textContent = isSlice ? "Mode" : String(level);
   setLabelEl.textContent = isSlice ? "SLICED" : "TOTAL LIKES";
   setMeterWrap.style.display = isSlice ? "none" : "";
+  flushMeterEl.style.display = isSlice ? "none" : "";
   feedWrap.style.display = isSlice ? "none" : "";
   controlsEl.style.display = isSlice ? "none" : "";
   tapHintText.textContent = isSlice
@@ -372,6 +400,11 @@ function spawnBall() {
   // Booby trap: ~1 in 5 hearts in Trainer mode is a dark trap heart.
   // Slice Mode stays pure (swipe to slice, no traps).
   const isTrap = mode !== "slice" && Math.random() < TRAP_CHANCE;
+  // Flush colors: good Trainer hearts come in 4 colors. Slice stays
+  // classic pink, traps stay dark.
+  const color = (!isTrap && mode !== "slice")
+    ? FLUSH_COLORS[Math.floor(Math.random() * FLUSH_COLORS.length)]
+    : null;
   const ball = {
     id: ++ballSeq,
     x: rand(0, area.width - BALL_SIZE),
@@ -382,6 +415,7 @@ function spawnBall() {
     lifetime: cfg.expireMs,
     popped: false,
     trap: isTrap,
+    color,
   };
 
   const el = document.createElement("div");
@@ -391,7 +425,7 @@ function spawnBall() {
     `<svg class="ring" viewBox="0 0 72 72">` +
     `<circle class="ring-bg" cx="36" cy="36" r="${RING_R}"></circle>` +
     `<circle class="ring-fg" cx="36" cy="36" r="${RING_R}"></circle>` +
-    `</svg>` + (isTrap ? trapSVG("heart-svg") : heartSVG("heart-svg")) + `</div>`;
+    `</svg>` + (isTrap ? trapSVG("heart-svg") : heartSVG("heart-svg", color)) + `</div>`;
   // pointerdown (not click) so multi-touch registers each finger separately.
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -481,10 +515,11 @@ function popBall(ball, clientX, clientY) {
     totalLikes++;
     combo++;
     lastTapAt = performance.now();
+    feedFlush(b);
     // Float +1 and finger at each heart's own center.
     const cx = area.left + b.x + BALL_SIZE / 2;
     const cy = area.top + b.y + BALL_SIZE / 2;
-    floatPlusOne(cx, cy);
+    floatPlusOne(cx, cy, b.color);
     spawnTapFinger(cx, cy);
     b.el.classList.add("popping");
     setTimeout(() => b.el.remove(), 220);
@@ -495,6 +530,66 @@ function popBall(ball, clientX, clientY) {
   updateHUD();
   updateViewers();
   checkClear();
+}
+
+/* ---------------- Flush ----------------
+   Pop 5 hearts of the same color in a row — without dropping the
+   combo streak — and that's a FLUSH: +10 bonus likes, a banner,
+   a little fanfare, and hearts slow to half speed for 5 seconds.
+   Every popped good heart feeds the run in the order it pops, so
+   a cluster tap that mixes colors restarts the run — pick your
+   target, don't just tap the nearest heart. */
+function feedFlush(ball) {
+  if (!ball.color || mode !== "trainer") return;
+  if (flushColor && ball.color.name === flushColor.name) {
+    flushCount++;
+  } else {
+    flushColor = ball.color;
+    flushCount = 1;
+  }
+  if (flushCount >= FLUSH_NEED) {
+    const color = flushColor;
+    totalLikes += FLUSH_BONUS;
+    flushTotal++;
+    flushSlowUntil = performance.now() + FLUSH_SLOW_MS;
+    flushColor = null;
+    flushCount = 0;
+    showFlushBanner(color);
+    playFlush();
+    showToast(`FLUSH! Five ${color.name} in a row — +${FLUSH_BONUS} likes, hearts slowed!`);
+  }
+  updateFlushMeter();
+}
+
+/* A dropped streak kills the flush run too — no color run survives
+   a broken combo. */
+function resetFlush() {
+  flushColor = null;
+  flushCount = 0;
+  updateFlushMeter();
+}
+
+/* The flush meter: five dots that fill in with the run's color. */
+function updateFlushMeter() {
+  const dots = flushDotsEl.children;
+  for (let i = 0; i < dots.length; i++) {
+    const on = flushColor && i < flushCount;
+    dots[i].style.background = on ? flushColor.fill : "transparent";
+    dots[i].style.borderColor = on ? flushColor.fill : "#52525b";
+  }
+  flushLabelEl.textContent = flushColor
+    ? `flush: ${flushCount}/${FLUSH_NEED} ${flushColor.name}`
+    : `flush: 5 same-color hearts in a row`;
+}
+
+/* Big center-screen FLUSH! banner, in the flush color. */
+function showFlushBanner(color) {
+  flushBannerEl.textContent = `FLUSH! +${FLUSH_BONUS}`;
+  flushBannerEl.style.color = color.fill;
+  flushBannerEl.style.textShadow = `0 0 18px ${color.fill}, 0 2px 0 rgba(0,0,0,.4)`;
+  flushBannerEl.classList.remove("show");
+  void flushBannerEl.offsetWidth; /* restart the animation */
+  flushBannerEl.classList.add("show");
 }
 
 /* A heart sat untapped past its lifetime. A good heart pops and breaks
@@ -684,6 +779,7 @@ function resetCombo(reason) {
   );
 
   combo = 0;
+  resetFlush();
   updateHUD();
   updateViewers();
 }
@@ -709,6 +805,7 @@ function clearLevel() {
 
   comboActive = false;
   combo = 0;
+  resetFlush();
   tapHint.style.display = "none";
   gameState = "clear";
   cancelAnimationFrame(rafId);
@@ -723,8 +820,9 @@ function clearLevel() {
     nextBtn.onclick = () => showMenu();
   }
   $("clearStats").textContent =
-    `Level ${level} clear — ${likes} likes and ${totalComments} comment${totalComments === 1 ? "" : "s"} total. Best combo: x${best}. ` +
-    (level < 4 ? `Level ${level + 1} is unlocked.` : "That's the whole game — nice work.");
+    `Level ${level} clear — ${likes} likes and ${totalComments} comment${totalComments === 1 ? "" : "s"} total. Best combo: x${best}.` +
+    (flushTotal > 0 ? ` Flushes hit: ${flushTotal}.` : "") +
+    (level < 4 ? ` Level ${level + 1} is unlocked.` : " That's the whole game — nice work.");
   clearOverlay.classList.remove("hidden");
   renderLevels();
 }
@@ -736,13 +834,16 @@ function loop(ts) {
   lastFrame = ts;
   const now = performance.now();
   const area = playArea.getBoundingClientRect();
+  // A fresh flush slows the hearts to half speed for a few seconds.
+  // Only movement slows — the expiry clocks keep running.
+  const moveDt = dt * (now < flushSlowUntil ? 0.5 : 1);
 
   for (const b of [...balls]) {
     if (b.popped) continue;
 
     // Move and bounce off the walls.
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
+    b.x += b.vx * moveDt;
+    b.y += b.vy * moveDt;
     if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx); }
     if (b.x > area.width - BALL_SIZE) { b.x = area.width - BALL_SIZE; b.vx = -Math.abs(b.vx); }
     if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy); }
@@ -950,12 +1051,13 @@ function showToast(msg) {
 }
 
 /* TikTok-style floating like: a little gradient heart + "+1" that floats
-   up and fades, like the hearts floating up a live. */
-function floatPlusOne(clientX, clientY) {
+   up and fades, like the hearts floating up a live. Colored to match
+   the heart that popped, so a flush run reads at a glance. */
+function floatPlusOne(clientX, clientY, color) {
   const area = playArea.getBoundingClientRect();
   const el = document.createElement("div");
   el.className = "float-one";
-  el.innerHTML = heartSVG("float-heart") + `<span>+1</span>`;
+  el.innerHTML = heartSVG("float-heart", color) + `<span>+1</span>`;
   el.style.left = `${clientX - area.left}px`;
   el.style.top = `${clientY - area.top}px`;
   floatLayer.appendChild(el);
@@ -1151,6 +1253,25 @@ function playTrap() {
   g.connect(sfxBus);
   osc.start(t);
   osc.stop(t + 0.26);
+}
+
+/* Flush fanfare: three quick rising triangle blips. */
+function playFlush() {
+  if (!audioCtx || audioCtx.state !== "running") return;
+  const t = audioCtx.currentTime;
+  [523, 659, 784].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, t + i * 0.07);
+    g.gain.setValueAtTime(0.0001, t + i * 0.07);
+    g.gain.linearRampToValueAtTime(0.8, t + i * 0.07 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.07 + 0.18);
+    osc.connect(g);
+    g.connect(sfxBus);
+    osc.start(t + i * 0.07);
+    osc.stop(t + i * 0.07 + 0.2);
+  });
 }
 
 /* The toggle: ♫ on, 🔇 off. Persists the preference. */

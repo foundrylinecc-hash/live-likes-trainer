@@ -145,6 +145,33 @@ button { font-family: inherit; touch-action: manipulation; }
 
 #setMeterLabel { font-size: 11px; color: #a1a1aa; }
 
+/* Flush meter: five dots that fill in with the run's color. */
+.flush-meter { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.flush-dots { display: flex; gap: 4px; }
+.flush-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid #52525b; background: transparent;
+  transition: background .15s ease, border-color .15s ease;
+}
+.flush-label { font-size: 11px; color: #a1a1aa; }
+
+/* Big center-screen FLUSH! banner. */
+#flushBanner {
+  position: absolute; left: 50%; top: 38%;
+  transform: translate(-50%, -50%) scale(.6);
+  z-index: 5; pointer-events: none;
+  font-size: 44px; font-weight: 900; letter-spacing: .04em;
+  color: #fff; opacity: 0; white-space: nowrap;
+}
+#flushBanner.show { animation: flushPop 1.4s ease-out forwards; }
+@keyframes flushPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  30% { transform: translate(-50%, -50%) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.05); }
+}
+
 /* ---------- Play area ---------- */
 #playArea {
   position: relative;

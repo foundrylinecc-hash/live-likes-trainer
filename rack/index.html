@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom 8-Ball Rack — Ball Placement Guide</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #111; color: #eee; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: #a1a1aa; margin: 0 0 20px; font-size: 15px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  .card svg { width: 100%; height: auto; display: block; }
+  .files { display: flex; flex-direction: column; gap: 10px; }
+  .file { display: flex; align-items: center; justify-content: space-between; background: #1f1f23; border: 1px solid #333; border-radius: 10px; padding: 14px 16px; text-decoration: none; color: #eee; }
+  .file b { font-size: 16px; }
+  .file span { color: #a1a1aa; font-size: 13px; }
+  .file .dl { background: #fe2c55; color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: bold; white-space: nowrap; }
+  .howto { background: #1f1f23; border: 1px solid #333; border-radius: 12px; padding: 16px 18px; margin-bottom: 20px; }
+  .howto h2 { font-size: 17px; margin: 0 0 10px; }
+  .howto p, .howto li { font-size: 14px; line-height: 1.55; color: #d4d4d8; }
+  .howto ul { margin: 0; padding-left: 20px; }
+  code { background: #333; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Custom 8-Ball Rack</h1>
+  <p class="sub">A triangle rack with the ball placement printed right on it — so anyone can see what goes where.</p>
+
+  <div class="card">
+    <div id="drawing"></div>
+  </div>
+
+  <div class="howto">
+    <h2>How it reads</h2>
+    <ul>
+      <li><b>1-ball at the apex</b> — the front top narrow edge.</li>
+      <li><b>Left edge, going down:</b> solid, stripe, solid, stripe.</li>
+      <li><b>Right edge, going down:</b> stripe, solid, stripe, solid.</li>
+      <li><b>8-ball in the center.</b> Back corners: one solid, one stripe.</li>
+    </ul>
+    <p>The dashed circles show where each ball sits inside the rack. The icons on the frame are what get engraved on the top face.</p>
+  </div>
+
+  <div class="howto">
+    <h2>Files</h2>
+    <div class="files">
+      <a class="file" href="rack-cad.dxf" download><span><b>rack-cad.dxf</b><br><span>DXF (mm) — cut + engrave layers for CAD / laser</span></span><span class="dl">Download</span></a>
+      <a class="file" href="rack-top-view.svg" download><span><b>rack-top-view.svg</b><br><span>Dimensioned top-view drawing — view / print / template</span></span><span class="dl">Download</span></a>
+      <a class="file" href="README.md" download><span><b>README.md</b><br><span>Specs, full ball layout, and how to get it made</span></span><span class="dl">Download</span></a>
+    </div>
+  </div>
+
+  <div class="howto">
+    <h2>How to get it made</h2>
+    <p>Take <code>rack-cad.dxf</code> to a laser-cutting / engraving shop. Cut the <code>OUTLINE</code> and <code>INNER</code> layers from wood, acrylic, or aluminum, then engrave the <code>ENGRAVE</code> layer (the ball icons and numbers) on the top face. Or print the SVG at full size and use it as a painting template on a plain wood triangle.</p>
+    <p>Ball: 2.25 in (57.15 mm). Frame: 12 mm wide. Overall about 14.7 in x 12.7 in.</p>
+  </div>
+</div>
+<script>
+  fetch('rack-top-view.svg').then(r => r.text()).then(t => {
+    document.getElementById('drawing').innerHTML = t;
+  });
+</script>
+</body>
+</html>

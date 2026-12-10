@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="452.62" height="452.70" viewBox="-226.31 -123.15 452.62 452.70">
+<style>text{font-family:Arial,Helvetica,sans-serif} .dim{font-size:11px;fill:#444} .ttl{font-size:15px;font-weight:bold;fill:#111} .sub{font-size:11px;fill:#555}</style>
+<rect x="-226.31" y="-123.15" width="452.62" height="452.70" fill="#fff"/>
+<polygon points="0.00,-83.15 186.31,239.55 -186.31,239.55" fill="#d6d3d1" stroke="#444" stroke-width="1.5"/>
+<polygon points="0.00,-59.15 165.53,227.55 -165.53,227.55" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<circle cx="0.00" cy="0.00" r="28.57" fill="#9ca3af" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="0.00" y="5.00" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">1</text>
+<circle cx="-28.57" cy="49.49" r="28.57" fill="#9ca3af" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="-28.57" y="54.49" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">2</text>
+<circle cx="28.57" cy="49.49" r="28.57" fill="#fff" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="0.00" y="37.49" width="57.15" height="24.00" fill="#666" fill-opacity="0.25"/>
+<text x="28.57" y="54.49" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">9</text>
+<circle cx="-57.15" cy="98.99" r="28.57" fill="#fff" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="-85.72" y="86.99" width="57.15" height="24.00" fill="#666" fill-opacity="0.25"/>
+<text x="-57.15" y="103.99" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">10</text>
+<circle cx="0.00" cy="98.99" r="28.57" fill="#111" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="0.00" y="103.99" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">8</text>
+<circle cx="57.15" cy="98.99" r="28.57" fill="#9ca3af" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="57.15" y="103.99" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">3</text>
+<circle cx="-85.72" cy="148.48" r="28.57" fill="#9ca3af" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="-85.72" y="153.48" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">4</text>
+<circle cx="-28.57" cy="148.48" r="28.57" fill="#fff" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="-57.15" y="136.48" width="57.15" height="24.00" fill="#666" fill-opacity="0.25"/>
+<text x="-28.57" y="153.48" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">11</text>
+<circle cx="28.57" cy="148.48" r="28.57" fill="#9ca3af" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="28.57" y="153.48" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">5</text>
+<circle cx="85.72" cy="148.48" r="28.57" fill="#fff" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="57.15" y="136.48" width="57.15" height="24.00" fill="#666" fill-opacity="0.25"/>
+<text x="85.72" y="153.48" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">12</text>
+<circle cx="-114.30" cy="197.97" r="28.57" fill="#fff" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="-142.88" y="185.97" width="57.15" height="24.00" fill="#666" fill-opacity="0.25"/>
+<text x="-114.30" y="202.97" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">13</text>
+<circle cx="-57.15" cy="197.97" r="28.57" fill="#9ca3af" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="-57.15" y="202.97" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">6</text>
+<circle cx="0.00" cy="197.97" r="28.57" fill="#fff" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="-28.57" y="185.97" width="57.15" height="24.00" fill="#666" fill-opacity="0.25"/>
+<text x="0.00" y="202.97" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">14</text>
+<circle cx="57.15" cy="197.97" r="28.57" fill="#fff" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="28.57" y="185.97" width="57.15" height="24.00" fill="#666" fill-opacity="0.25"/>
+<text x="57.15" y="202.97" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">15</text>
+<circle cx="114.30" cy="197.97" r="28.57" fill="#9ca3af" fill-opacity="0.18" stroke="#666" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="114.30" y="202.97" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">7</text>
+<g transform="translate(0.00 -71.15) rotate(210.00)"><circle r="10.50" fill="#1f2937" stroke="#fff" stroke-width="1.2"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">1</text></g>
+<g transform="translate(-43.98 5.02) rotate(210.00)"><circle r="10.50" fill="#1f2937" stroke="#fff" stroke-width="1.2"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">2</text></g>
+<g transform="translate(-87.96 81.20) rotate(210.00)"><circle r="10.50" fill="#fff" stroke="#1f2937" stroke-width="1.2"/><path d="M -10.50 0 A 10.50 10.50 0 0 1 10.50 0 L 10.50 -4.73 A 10.50 10.50 0 0 0 -10.50 -4.73 Z" fill="#1f2937" opacity="0.9"/><path d="M -10.50 0 A 10.50 10.50 0 0 0 10.50 0 L 10.50 4.73 A 10.50 10.50 0 0 1 -10.50 4.73 Z" fill="#1f2937" opacity="0.9"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">10</text></g>
+<g transform="translate(-131.94 157.37) rotate(210.00)"><circle r="10.50" fill="#1f2937" stroke="#fff" stroke-width="1.2"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">4</text></g>
+<g transform="translate(-175.92 233.55) rotate(210.00)"><circle r="10.50" fill="#fff" stroke="#1f2937" stroke-width="1.2"/><path d="M -10.50 0 A 10.50 10.50 0 0 1 10.50 0 L 10.50 -4.73 A 10.50 10.50 0 0 0 -10.50 -4.73 Z" fill="#1f2937" opacity="0.9"/><path d="M -10.50 0 A 10.50 10.50 0 0 0 10.50 0 L 10.50 4.73 A 10.50 10.50 0 0 1 -10.50 4.73 Z" fill="#1f2937" opacity="0.9"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">13</text></g>
+<g transform="translate(43.98 5.02) rotate(150.00)"><circle r="10.50" fill="#fff" stroke="#1f2937" stroke-width="1.2"/><path d="M -10.50 0 A 10.50 10.50 0 0 1 10.50 0 L 10.50 -4.73 A 10.50 10.50 0 0 0 -10.50 -4.73 Z" fill="#1f2937" opacity="0.9"/><path d="M -10.50 0 A 10.50 10.50 0 0 0 10.50 0 L 10.50 4.73 A 10.50 10.50 0 0 1 -10.50 4.73 Z" fill="#1f2937" opacity="0.9"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">9</text></g>
+<g transform="translate(87.96 81.20) rotate(150.00)"><circle r="10.50" fill="#1f2937" stroke="#fff" stroke-width="1.2"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">3</text></g>
+<g transform="translate(131.94 157.37) rotate(150.00)"><circle r="10.50" fill="#fff" stroke="#1f2937" stroke-width="1.2"/><path d="M -10.50 0 A 10.50 10.50 0 0 1 10.50 0 L 10.50 -4.73 A 10.50 10.50 0 0 0 -10.50 -4.73 Z" fill="#1f2937" opacity="0.9"/><path d="M -10.50 0 A 10.50 10.50 0 0 0 10.50 0 L 10.50 4.73 A 10.50 10.50 0 0 1 -10.50 4.73 Z" fill="#1f2937" opacity="0.9"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">12</text></g>
+<g transform="translate(175.92 233.55) rotate(150.00)"><circle r="10.50" fill="#1f2937" stroke="#fff" stroke-width="1.2"/><circle r="5.78" fill="#fff"/><text y="2.31" text-anchor="middle" font-size="6.51" font-weight="bold" fill="#111">7</text></g>
+<text x="0.00" y="-97.15" text-anchor="middle" class="ttl">CUSTOM 8-BALL RACK — TOP VIEW</text>
+<text x="0.00" y="269.55" text-anchor="middle" class="sub">1-ball at apex. Left edge: solid / stripe alternating down. Right edge: stripe / solid alternating down.</text>
+<text x="0.00" y="287.55" text-anchor="middle" class="sub">8-ball center. Back corners: one solid, one stripe. Ball 2.25 in (57.15 mm). Overall 14.67 in x 12.70 in (372.62 x 322.70 mm).</text>
+<text x="0.00" y="305.55" text-anchor="middle" class="sub">Frame 12.00 mm wide. Engrave icons on the top face. Dashed circles = ball positions (reference only).</text>
+<line x1="-186.31" y1="251.55" x2="186.31" y2="251.55" stroke="#444" stroke-width="0.8"/>
+<text x="0.00" y="247.55" text-anchor="middle" class="dim">14.67 in (372.62 mm)</text>
+</svg>

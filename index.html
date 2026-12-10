@@ -158,6 +158,7 @@
       <div id="modeTabs">
         <button id="modeTrainerBtn" type="button" class="mode-tab active">🎯 Trainer</button>
         <button id="modeSliceBtn" type="button" class="mode-tab">⚔️ Slice Mode</button>
+        <button id="modeEndlessBtn" type="button" class="mode-tab">♾️ Endless</button>
       </div>
       <div class="howto" id="howtoTrainer">
         <p>👇 <b>Tap the hearts</b> to catch likes. A tap busts a cluster — hearts stacked or lined up near your tap pop together.</p>
@@ -174,10 +175,21 @@
         <p>⏱️ <b>Hearts expire.</b> Each heart lives about 8 seconds, then it pops on its own. Slice it first.</p>
         <p>🏆 <b>Beat your best.</b> No sets, no levels, no comments — just slice as many hearts as you can. Your best run saves on this device.</p>
       </div>
+      <div class="howto hidden" id="howtoEndless">
+        <p>♾️ <b>Survive as long as you can.</b> Hearts keep coming and they get faster the longer you last. No target, no clear — just you against the live.</p>
+        <p>❤️ <b>3 lives.</b> A heart that expires costs a life. A trap heart costs a life. Lose all 3 and the run is over.</p>
+        <p>🎨 <b>Flush still works.</b> Five same-color hearts in a row is still a flush — +10 likes and the hearts slow down for 5 seconds.</p>
+        <p>🎵 <b>The music cycles.</b> Every 25 likes the song changes — all four Austin Barrett tracks, round and round.</p>
+        <p>🏆 <b>Beat your best.</b> Your best Endless run saves on this device.</p>
+      </div>
       <div id="levelGrid"></div>
       <div id="slicePanel" class="hidden">
         <div class="slice-best">Best slice run: <span id="sliceBestMenu">0</span> hearts</div>
         <button id="startSliceBtn" type="button">Start Slicing</button>
+      </div>
+      <div id="endlessPanel" class="hidden">
+        <div class="slice-best">Best Endless run: <span id="endlessBestMenu">0</span> likes</div>
+        <button id="startEndlessBtn" type="button">Start Endless</button>
       </div>
       <p class="foot">No sign-in. Scores save on this device.</p>
     </div>

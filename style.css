@@ -814,8 +814,8 @@ button { font-family: inherit; touch-action: manipulation; }
 
 .mode-tab.active { background: #e11d48; border-color: #e11d48; }
 
-/* ---------- Slice Mode panel (menu) ---------- */
-#slicePanel { width: 100%; max-width: 420px; display: grid; gap: 10px; }
+/* ---------- Slice Mode / Endless panels (menu) ---------- */
+#slicePanel, #endlessPanel { width: 100%; max-width: 420px; display: grid; gap: 10px; }
 
 .slice-best {
   background: #1f1f24;
@@ -827,7 +827,7 @@ button { font-family: inherit; touch-action: manipulation; }
   text-align: left;
 }
 
-#startSliceBtn {
+#startSliceBtn, #startEndlessBtn {
   min-height: 52px;
   border-radius: 999px;
   border: 0;
@@ -837,7 +837,7 @@ button { font-family: inherit; touch-action: manipulation; }
   font-weight: 800;
 }
 
-#startSliceBtn:active { background: #be123c; }
+#startSliceBtn:active, #startEndlessBtn:active { background: #be123c; }
 
 .foot { margin-top: 16px; font-size: 12px; color: #71717a; }
 

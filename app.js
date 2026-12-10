@@ -64,6 +64,22 @@ const SLICE_CFG = { balls: 5, speed: 210, expireMs: 8000 };
 const SLICE_HIT = 40;    // px from a heart's center to the swipe path
 const TRAIL_MS = 350;    // how long a slash trail segment stays visible
 
+/* ---------------- Endless Mode tuning ----------------
+   Survival: 3 lives — lose one when a good heart expires or you
+   tap a trap. No target, no clear, just how long you last. The
+   hearts get faster and shorter-lived as your total grows: every
+   25 likes is a ramp step, every 50 likes one more heart joins
+   the field (cap 8). The music cycles through all 4 tracks as
+   you survive, one song per ramp stage. */
+const ENDLESS_START = { speed: 280, expireMs: 2000, balls: 6 };
+const ENDLESS_RAMP_LIKES = 25;    // ramp step: every N likes
+const ENDLESS_SPEED_UP = 1.06;    // speed multiplier per step
+const ENDLESS_EXPIRE_DOWN = 0.95; // expiry multiplier per step (floor below)
+const ENDLESS_EXPIRE_FLOOR = 1200;
+const ENDLESS_BALL_STEP = 50;     // +1 heart every N likes
+const ENDLESS_BALL_MAX = 8;
+const ENDLESS_LIVES = 3;
+
 const BALL_SIZE = 64;
 const RING_R = 32;                       // expiry ring radius (SVG units)
 const RING_C = 2 * Math.PI * RING_R;     // ring circumference
@@ -130,6 +146,7 @@ let highScores = { 1: 0, 2: 0, 3: 0, 4: 0 };   // best combo (most likes in one 
 let unlocked = 1;                                // highest level available
 let cleared = {};                                // { level: true }
 let sliceBest = 0;                               // best Slice Mode run (separate)
+let endlessBest = 0;                             // best Endless run (most likes in one run)
 
 function loadState() {
   try {
@@ -138,11 +155,13 @@ function loadState() {
     unlocked = parseInt(localStorage.getItem("llt.unlocked") || "1", 10) || 1;
     cleared = JSON.parse(localStorage.getItem("llt.cleared") || "{}");
     sliceBest = parseInt(localStorage.getItem("llt.sliceBest") || "0", 10) || 0;
+    endlessBest = parseInt(localStorage.getItem("llt.endlessBest") || "0", 10) || 0;
   } catch (e) {
     highScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
     unlocked = 1;
     cleared = {};
     sliceBest = 0;
+    endlessBest = 0;
   }
 }
 
@@ -152,6 +171,7 @@ function saveState() {
     localStorage.setItem("llt.unlocked", String(unlocked));
     localStorage.setItem("llt.cleared", JSON.stringify(cleared));
     localStorage.setItem("llt.sliceBest", String(sliceBest));
+    localStorage.setItem("llt.endlessBest", String(endlessBest));
   } catch (e) { /* storage unavailable (private mode) — game still plays */ }
 }
 
@@ -206,6 +226,10 @@ let flushColor = null;       // color object of the current flush run, or null
 let flushCount = 0;          // same-color pops in a row right now
 let flushTotal = 0;          // flushes hit this level (shown on the clear screen)
 let flushSlowUntil = 0;      // performance.now() timestamp: hearts half-speed until then
+let endlessLives = ENDLESS_LIVES; // lives left in the current Endless run
+let endlessStartedAt = 0;    // performance.now() when the Endless run started
+let endlessStage = 0;        // ramp stage (totalLikes / 25), drives speed + music
+let endlessBestCombo = 0;    // best combo in the current Endless run
 let totalLikes = 0;          // cumulative likes in this level attempt — never resets
 let totalComments = 0;       // cumulative comments in this level attempt
 let lastTapAt = 0;           // timestamp of the last ball tap
@@ -269,16 +293,22 @@ function showMenu() {
 }
 
 /* Menu mode tabs: Trainer shows the level grid, Slice Mode shows the
-   slice panel with its own best score and a Start button. */
+   slice panel, Endless shows the endless panel — each with its own
+   best score and a Start button. */
 function renderMenuMode() {
   const isSlice = menuMode === "slice";
-  $("modeTrainerBtn").classList.toggle("active", !isSlice);
+  const isEndless = menuMode === "endless";
+  $("modeTrainerBtn").classList.toggle("active", !isSlice && !isEndless);
   $("modeSliceBtn").classList.toggle("active", isSlice);
-  $("howtoTrainer").classList.toggle("hidden", isSlice);
-  $("levelGrid").classList.toggle("hidden", isSlice);
+  $("modeEndlessBtn").classList.toggle("active", isEndless);
+  $("howtoTrainer").classList.toggle("hidden", isSlice || isEndless);
+  $("levelGrid").classList.toggle("hidden", isSlice || isEndless);
   $("howtoSlice").classList.toggle("hidden", !isSlice);
   $("slicePanel").classList.toggle("hidden", !isSlice);
+  $("howtoEndless").classList.toggle("hidden", !isEndless);
+  $("endlessPanel").classList.toggle("hidden", !isEndless);
   if (isSlice) $("sliceBestMenu").textContent = sliceBest;
+  if (isEndless) $("endlessBestMenu").textContent = endlessBest;
 }
 
 $("modeTrainerBtn").addEventListener("click", () => {
@@ -289,7 +319,12 @@ $("modeSliceBtn").addEventListener("click", () => {
   menuMode = "slice";
   renderMenuMode();
 });
+$("modeEndlessBtn").addEventListener("click", () => {
+  menuMode = "endless";
+  renderMenuMode();
+});
 $("startSliceBtn").addEventListener("click", startSlice);
+$("startEndlessBtn").addEventListener("click", startEndless);
 
 /* ---------------- Starting a level ---------------- */
 function startLevel(l) {
@@ -358,14 +393,136 @@ function startSlice() {
   rafId = requestAnimationFrame(loop);
 }
 
+/* ---------------- Endless Mode ----------------
+   Survival: 3 lives, no target, no clear. A good heart that
+   expires or a trap tap costs a life; lose all 3 and the run is
+   over. The hearts get faster and shorter-lived as your total
+   grows, the music cycles through all 4 tracks, and the flush
+   still works exactly like Trainer. */
+function startEndless() {
+  mode = "endless";
+  menuMode = "endless";
+  clearBalls();
+  comboActive = false;
+  combo = 0;
+  flushColor = null;
+  flushCount = 0;
+  flushTotal = 0;
+  flushSlowUntil = 0;
+  updateFlushMeter();
+  totalLikes = 0;
+  totalComments = 0;
+  endlessLives = ENDLESS_LIVES;
+  endlessStartedAt = performance.now();
+  endlessStage = 0;
+  endlessBestCombo = 0;
+  gameState = "playing";
+  menuOverlay.classList.add("hidden");
+  clearOverlay.classList.add("hidden");
+  updateModeUI();
+  updateEndlessHUD();
+  loadTrackForLevel(1); // Endless starts on track 1, cycles as you survive
+
+  for (let i = 0; i < ENDLESS_START.balls; i++) spawnBall();
+  tapHint.style.display = "flex";
+
+  cancelAnimationFrame(rafId);
+  lastFrame = performance.now();
+  rafId = requestAnimationFrame(loop);
+  scheduleFeed();
+  addFeedItem("live", "You are LIVE — Endless Mode. 3 lives. How long can you last?", false);
+}
+
+/* Current Endless difficulty: ramps with total likes. New spawns
+   pick it up, so the field gets harder gradually as hearts cycle. */
+function endlessCfg() {
+  const stage = Math.floor(totalLikes / ENDLESS_RAMP_LIKES);
+  return {
+    speed: ENDLESS_START.speed * Math.pow(ENDLESS_SPEED_UP, stage),
+    expireMs: Math.max(ENDLESS_EXPIRE_FLOOR, ENDLESS_START.expireMs * Math.pow(ENDLESS_EXPIRE_DOWN, stage)),
+    balls: Math.min(ENDLESS_BALL_MAX, ENDLESS_START.balls + Math.floor(totalLikes / ENDLESS_BALL_STEP)),
+  };
+}
+
+/* Endless HUD: lives + survival time where the goal line sits, best
+   Endless run where the best-combo number sits. */
+function updateEndlessHUD() {
+  setLikesEl.textContent = totalLikes;
+  highScoreEl.textContent = endlessBest;
+  const seconds = Math.floor((performance.now() - endlessStartedAt) / 1000);
+  const mm = Math.floor(seconds / 60);
+  const ss = String(seconds % 60).padStart(2, "0");
+  const hearts = "❤".repeat(Math.max(0, endlessLives)) + "🖤".repeat(Math.max(0, ENDLESS_LIVES - endlessLives));
+  targetEl.textContent = `${hearts} · ${mm}:${ss} survived`;
+  targetEl.classList.remove("done");
+}
+
+/* In Endless, the music cycles through the 4 tracks as you survive —
+   every 25 likes moves to the next song. */
+function endlessMusicCheck() {
+  if (mode !== "endless") return;
+  const stage = Math.floor(totalLikes / ENDLESS_RAMP_LIKES);
+  if (stage !== endlessStage) {
+    endlessStage = stage;
+    loadTrackForLevel((stage % 4) + 1);
+  }
+}
+
+/* Endless: lose a life. A good heart expiring or a trap tap costs
+   one of your 3 lives. At 0, the run is over. */
+function loseLife(reason) {
+  if (mode !== "endless" || gameState !== "playing") return;
+  endlessLives--;
+  updateEndlessHUD();
+  if (endlessLives > 0) {
+    showToast(reason === "trap"
+      ? `Trap! ${endlessLives} ${endlessLives === 1 ? "life" : "lives"} left.`
+      : `A heart expired — ${endlessLives} ${endlessLives === 1 ? "life" : "lives"} left.`);
+    return;
+  }
+  gameOverEndless();
+}
+
+/* Endless game over: stats on the shared overlay, with a replay
+   button that starts a fresh Endless run. */
+function gameOverEndless() {
+  const likes = totalLikes;
+  const isNewBest = likes > endlessBest;
+  if (isNewBest) endlessBest = likes;
+  saveState();
+  const seconds = Math.floor((performance.now() - endlessStartedAt) / 1000);
+  const mm = Math.floor(seconds / 60);
+  const ss = String(seconds % 60).padStart(2, "0");
+  comboActive = false;
+  combo = 0;
+  resetFlush();
+  tapHint.style.display = "none";
+  gameState = "clear";
+  cancelAnimationFrame(rafId);
+  clearTimeout(feedTimer);
+  $("clearOverlay").querySelector("h1").textContent = "💀 Game Over";
+  $("clearStats").textContent =
+    `Endless run over — ${likes} likes in ${mm}:${ss}. Best combo: x${endlessBestCombo}.` +
+    (flushTotal > 0 ? ` Flushes hit: ${flushTotal}.` : "") +
+    (isNewBest ? " New best!" : ` Best Endless: ${endlessBest} likes.`);
+  const nextBtn = $("nextLevelBtn");
+  nextBtn.textContent = "Play Endless again";
+  nextBtn.onclick = () => startEndless();
+  $("replayBtn").style.display = "none";
+  clearOverlay.classList.remove("hidden");
+  renderLevels();
+}
+
 /* Mode-dependent chrome: top-bar badge, HUD labels, combo meter, feed
    and comment controls, tap-hint text. Trainer restores everything
    to the live-stream layout; Slice Mode hides the feed, the comment
-   controls, and the combo meter for a bigger swipe area. */
+   controls, and the combo meter for a bigger swipe area. Endless
+   keeps the Trainer layout, with its own badge and HUD. */
 function updateModeUI() {
   const isSlice = mode === "slice";
-  levelBadgeLabel.textContent = isSlice ? "Slice" : "Level";
-  levelNumEl.textContent = isSlice ? "Mode" : String(level);
+  const isEndless = mode === "endless";
+  levelBadgeLabel.textContent = isSlice ? "Slice" : isEndless ? "Endless" : "Level";
+  levelNumEl.textContent = isSlice ? "Mode" : isEndless ? "∞" : String(level);
   setLabelEl.textContent = isSlice ? "SLICED" : "TOTAL LIKES";
   setMeterWrap.style.display = isSlice ? "none" : "";
   flushMeterEl.style.display = isSlice ? "none" : "";
@@ -394,11 +551,11 @@ function clearBalls() {
 function spawnBall() {
   const area = playArea.getBoundingClientRect();
   if (area.width < BALL_SIZE + 10 || area.height < BALL_SIZE + 10) return;
-  const cfg = mode === "slice" ? SLICE_CFG : LEVELS[level];
+  const cfg = mode === "slice" ? SLICE_CFG : mode === "endless" ? endlessCfg() : LEVELS[level];
   const angle = Math.random() * Math.PI * 2;
   const speed = cfg.speed * (0.8 + Math.random() * 0.4);
-  // Booby trap: ~1 in 5 hearts in Trainer mode is a dark trap heart.
-  // Slice Mode stays pure (swipe to slice, no traps).
+  // Booby trap: ~1 in 5 hearts in Trainer and Endless is a dark
+  // trap heart. Slice Mode stays pure (swipe to slice, no traps).
   const isTrap = mode !== "slice" && Math.random() < TRAP_CHANCE;
   // Flush colors: good Trainer hearts come in 4 colors. Slice stays
   // classic pink, traps stay dark.
@@ -446,7 +603,9 @@ function spawnBall() {
 
 /* How many hearts the field should hold right now (mode-aware). */
 function targetBallCount() {
-  return mode === "slice" ? SLICE_CFG.balls : LEVELS[level].balls;
+  if (mode === "slice") return SLICE_CFG.balls;
+  if (mode === "endless") return endlessCfg().balls;
+  return LEVELS[level].balls;
 }
 
 function removeBall(ball) {
@@ -487,8 +646,9 @@ function popBall(ball, clientX, clientY) {
     removeBall(ball);
     playTrap();
     shakePlayArea();
-    updateHUD();
+    refreshHUD();
     updateViewers();
+    if (mode === "endless") loseLife("trap");
     return;
   }
 
@@ -514,6 +674,7 @@ function popBall(ball, clientX, clientY) {
     b.popped = true;
     totalLikes++;
     combo++;
+    if (mode === "endless" && combo > endlessBestCombo) endlessBestCombo = combo;
     lastTapAt = performance.now();
     feedFlush(b);
     // Float +1 and finger at each heart's own center.
@@ -527,8 +688,9 @@ function popBall(ball, clientX, clientY) {
   }
 
   playPop(); // one quiet pop per tap, even if a cluster pops
-  updateHUD();
+  refreshHUD();
   updateViewers();
+  endlessMusicCheck();
   checkClear();
 }
 
@@ -540,7 +702,7 @@ function popBall(ball, clientX, clientY) {
    a cluster tap that mixes colors restarts the run — pick your
    target, don't just tap the nearest heart. */
 function feedFlush(ball) {
-  if (!ball.color || mode !== "trainer") return;
+  if (!ball.color || (mode !== "trainer" && mode !== "endless")) return;
   if (flushColor && ball.color.name === flushColor.name) {
     flushCount++;
   } else {
@@ -602,6 +764,7 @@ function expireBall(ball) {
   setTimeout(() => ball.el.remove(), 220);
   removeBall(ball);
   if (!ball.trap && comboActive) resetCombo("expired");
+  if (mode === "endless" && !ball.trap) loseLife("expired");
 }
 
 /* ---------------- Slice Mode: slicing ---------------- */
@@ -673,9 +836,9 @@ playArea.addEventListener("pointerdown", (e) => {
     try { playArea.setPointerCapture(e.pointerId); } catch (err) { /* no-op */ }
     return;
   }
-  // Trainer: a tap that lands on a heart is handled by the heart's
-  // own pointerdown. Anything else is a near-miss — catch the
-  // nearest live good heart within reach.
+  // Trainer/Endless: a tap that lands on a heart is handled by the
+  // heart's own pointerdown. Anything else is a near-miss — catch
+  // the nearest live good heart within reach.
   if (e.target.closest && e.target.closest(".ball")) return;
   const p = playAreaPoint(e);
   let best = null, bestD = NEAR_TAP_RADIUS;
@@ -757,8 +920,10 @@ function startCombo() {
   updateHUD();
 }
 
-/* Best combo is the high score: most likes in one unbroken run. */
+/* Best combo is the high score: most likes in one unbroken run.
+   Trainer only — Endless and Slice keep their own bests. */
 function bankCombo() {
+  if (mode !== "trainer") return;
   if (combo > (highScores[level] || 0)) {
     highScores[level] = combo;
     saveState();
@@ -772,23 +937,27 @@ function resetCombo(reason) {
 
   bankCombo();
 
-  showToast(
-    reason === "expired"
-      ? `A heart expired — combo lost, but your ${totalLikes} likes are safe.`
-      : `Combo faded — your ${totalLikes} likes are still counted.`
-  );
+  // In Endless the life-lost toast covers it — no double message.
+  if (mode !== "endless") {
+    showToast(
+      reason === "expired"
+        ? `A heart expired — combo lost, but your ${totalLikes} likes are safe.`
+        : `Combo faded — your ${totalLikes} likes are still counted.`
+    );
+  }
 
   combo = 0;
   resetFlush();
-  updateHUD();
+  refreshHUD();
   updateViewers();
 }
 
 /* Called after every like and every comment: the level clears when
    the CUMULATIVE totals hit the targets — no need for one unbroken
-   run, just like TikTok's Live Month contests. */
+   run, just like TikTok's Live Month contests. Trainer only —
+   Endless has no target to clear. */
 function checkClear() {
-  if (gameState !== "playing") return;
+  if (gameState !== "playing" || mode !== "trainer") return;
   const cfg = LEVELS[level];
   if (totalLikes >= cfg.targetLikes && totalComments >= cfg.targetComments) {
     clearLevel();
@@ -811,6 +980,10 @@ function clearLevel() {
   cancelAnimationFrame(rafId);
   clearTimeout(feedTimer);
 
+  // Restore the shared overlay's Trainer chrome (Endless game-over
+  // reuses it with a different heading and hides the replay button).
+  $("clearOverlay").querySelector("h1").textContent = "🎉 Level Clear!";
+  $("replayBtn").style.display = "";
   const nextBtn = $("nextLevelBtn");
   if (level < 4) {
     nextBtn.textContent = `Next level — Level ${level + 1}`;
@@ -914,6 +1087,12 @@ function updateMeter(now) {
 }
 
 /* ---------------- HUD / viewers ---------------- */
+/* Refresh the HUD for whichever mode is running. */
+function refreshHUD() {
+  if (mode === "endless") updateEndlessHUD();
+  else updateHUD();
+}
+
 function updateHUD() {
   const cfg = LEVELS[level];
   setLikesEl.textContent = totalLikes;
@@ -927,6 +1106,10 @@ function updateHUD() {
 }
 
 function updateViewers() {
+  if (mode === "endless") {
+    viewerCountEl.textContent = Math.max(0, 100 + totalLikes * 2 + viewerJitter);
+    return;
+  }
   const cfg = LEVELS[level];
   const total = Math.max(0, cfg.baseViewers + totalLikes * 2 + viewerJitter);
   viewerCountEl.textContent = total;
@@ -936,6 +1119,13 @@ function updateViewers() {
 setInterval(() => {
   if (gameState !== "playing" || mode !== "trainer") return;
   viewerJitter = Math.floor(rand(-2, 3));
+  updateViewers();
+}, 1000);
+
+/* Endless survival clock: the HUD's timer ticks once a second. */
+setInterval(() => {
+  if (gameState !== "playing" || mode !== "endless") return;
+  updateEndlessHUD();
   updateViewers();
 }, 1000);
 
@@ -991,9 +1181,9 @@ function addFeedItem(name, msg, isYou) {
    so doing well makes it harder — like a live going viral. */
 function scheduleFeed() {
   clearTimeout(feedTimer);
-  const cfg = LEVELS[level];
+  const feedMs = mode === "endless" ? 1600 : LEVELS[level].feedMs;
   const hype = Math.min(totalLikes, 60) / 60; // 0..1 as your total grows
-  const ms = Math.max(500, cfg.feedMs * (1 - hype * 0.45));
+  const ms = Math.max(500, feedMs * (1 - hype * 0.45));
   feedTimer = setTimeout(() => {
     if (gameState === "playing") addFeedItem(pick(FAKE_NAMES), pick(FAKE_MSGS), false);
     scheduleFeed();

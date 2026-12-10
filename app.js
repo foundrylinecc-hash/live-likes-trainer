@@ -80,6 +80,22 @@ const heartSVG = (cls) =>
   `<ellipse cx="27" cy="24" rx="6" ry="3.5" fill="#fff" opacity="0.45" transform="rotate(-25 27 24)"/>` +
   `</g></svg>`;
 
+/* Booby-trap heart: dark slate, wrong color on purpose, with a white
+   X so it is unmistakable next to the pink good hearts. Tapping one
+   costs likes and kills the combo. */
+const trapSVG = (cls) =>
+  `<svg class="${cls}" viewBox="0 0 72 72" aria-hidden="true">` +
+  `<g transform="translate(36 36) scale(1.4) translate(-36 -36)">` +
+  `<path d="${HEART_PATH}" fill="url(#trapHeartGrad)"/>` +
+  `<g stroke="#fff" stroke-width="4" stroke-linecap="round">` +
+  `<line x1="29" y1="29" x2="43" y2="43"/>` +
+  `<line x1="43" y1="29" x2="29" y2="43"/>` +
+  `</g></g></svg>`;
+
+/* Trap hearts: how often one spawns, and what tapping one costs. */
+const TRAP_CHANCE = 0.2;   // ~1 in 5 hearts is a trap (Trainer mode only)
+const TRAP_PENALTY = 5;    // likes lost when you tap a trap
+
 /* Fake viewers for the comment feed. */
 const FAKE_NAMES = [
   "lil_mama", "dj_kev", "roofking88", "texas_t", "nana_v", "bigdre",
@@ -353,6 +369,9 @@ function spawnBall() {
   const cfg = mode === "slice" ? SLICE_CFG : LEVELS[level];
   const angle = Math.random() * Math.PI * 2;
   const speed = cfg.speed * (0.8 + Math.random() * 0.4);
+  // Booby trap: ~1 in 5 hearts in Trainer mode is a dark trap heart.
+  // Slice Mode stays pure (swipe to slice, no traps).
+  const isTrap = mode !== "slice" && Math.random() < TRAP_CHANCE;
   const ball = {
     id: ++ballSeq,
     x: rand(0, area.width - BALL_SIZE),
@@ -362,16 +381,17 @@ function spawnBall() {
     bornAt: performance.now(),
     lifetime: cfg.expireMs,
     popped: false,
+    trap: isTrap,
   };
 
   const el = document.createElement("div");
-  el.className = "ball";
+  el.className = "ball" + (isTrap ? " trap" : "");
   el.innerHTML =
     `<div class="ball-inner">` +
     `<svg class="ring" viewBox="0 0 72 72">` +
     `<circle class="ring-bg" cx="36" cy="36" r="${RING_R}"></circle>` +
     `<circle class="ring-fg" cx="36" cy="36" r="${RING_R}"></circle>` +
-    `</svg>` + heartSVG("heart-svg") + `</div>`;
+    `</svg>` + (isTrap ? trapSVG("heart-svg") : heartSVG("heart-svg")) + `</div>`;
   // pointerdown (not click) so multi-touch registers each finger separately.
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -416,6 +436,28 @@ const CLUSTER_RADIUS = 50;
 function popBall(ball, clientX, clientY) {
   if (gameState !== "playing" || ball.popped) return;
 
+  // Booby trap: tapping a dark trap heart costs likes and kills the
+  // combo. Only a direct tap triggers it — traps never pop as part
+  // of a cluster, so a good tap near a trap stays safe.
+  if (ball.trap) {
+    ball.popped = true;
+    const lost = Math.min(TRAP_PENALTY, totalLikes);
+    totalLikes -= lost;
+    const area = playArea.getBoundingClientRect();
+    const cx = area.left + ball.x + BALL_SIZE / 2;
+    const cy = area.top + ball.y + BALL_SIZE / 2;
+    floatMinus(cx, cy, lost);
+    if (comboActive) resetCombo("trap");
+    ball.el.classList.add("popping");
+    setTimeout(() => ball.el.remove(), 220);
+    removeBall(ball);
+    playTrap();
+    shakePlayArea();
+    updateHUD();
+    updateViewers();
+    return;
+  }
+
   if (!comboActive) startCombo();
 
   // The tap point, in play-area coordinates.
@@ -423,11 +465,11 @@ function popBall(ball, clientX, clientY) {
   const tx = clientX - area.left;
   const ty = clientY - area.top;
 
-  // The tapped heart, plus every other live heart clustered near
-  // the tap point.
+  // The tapped heart, plus every other live GOOD heart clustered near
+  // the tap point. Traps are never caught in a cluster.
   const cluster = [ball];
   for (const b of [...balls]) {
-    if (b === ball || b.popped) continue;
+    if (b === ball || b.popped || b.trap) continue;
     const cx = b.x + BALL_SIZE / 2;
     const cy = b.y + BALL_SIZE / 2;
     if (Math.hypot(cx - tx, cy - ty) <= CLUSTER_RADIUS) cluster.push(b);
@@ -455,14 +497,16 @@ function popBall(ball, clientX, clientY) {
   checkClear();
 }
 
-/* A heart sat untapped past its lifetime. It pops and breaks the combo (total kept). */
+/* A heart sat untapped past its lifetime. A good heart pops and breaks
+   the combo (total kept). A trap heart just fades away, no penalty —
+   letting a trap expire is the safe play. */
 function expireBall(ball) {
   if (ball.popped) return;
   ball.popped = true;
   ball.el.classList.add("expiring");
   setTimeout(() => ball.el.remove(), 220);
   removeBall(ball);
-  if (comboActive) resetCombo("expired");
+  if (!ball.trap && comboActive) resetCombo("expired");
 }
 
 /* ---------------- Slice Mode: slicing ---------------- */
@@ -893,6 +937,26 @@ function floatPlusOne(clientX, clientY) {
   setTimeout(() => el.remove(), 900);
 }
 
+/* Trap penalty float: a red "-5" that floats up and fades when you
+   tap a booby-trap heart. */
+function floatMinus(clientX, clientY, lost) {
+  const area = playArea.getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = "float-minus";
+  el.textContent = `-${lost}`;
+  el.style.left = `${clientX - area.left}px`;
+  el.style.top = `${clientY - area.top}px`;
+  floatLayer.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+/* Screen shake on a trap tap: a quick jolt so the penalty lands. */
+function shakePlayArea() {
+  playArea.classList.remove("shake");
+  void playArea.offsetWidth; /* restart the animation */
+  playArea.classList.add("shake");
+}
+
 /* Finger-tap indicator: a finger pressing the heart plus an expanding
    ripple, spawned at the tap point on every caught like. */
 function spawnTapFinger(clientX, clientY) {
@@ -1043,6 +1107,25 @@ function playPop() {
   g.connect(sfxBus);
   osc.start(t);
   osc.stop(t + 0.1);
+}
+
+/* Trap buzz: a low, harsh square-wave buzz when you tap a trap heart.
+   Unmistakable next to the soft pop. */
+function playTrap() {
+  if (!audioCtx || audioCtx.state !== "running") return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = "square";
+  osc.frequency.setValueAtTime(140, t);
+  osc.frequency.setValueAtTime(110, t + 0.12);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.5, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  osc.connect(g);
+  g.connect(sfxBus);
+  osc.start(t);
+  osc.stop(t + 0.26);
 }
 
 /* The toggle: ♫ on, 🔇 off. Persists the preference. */

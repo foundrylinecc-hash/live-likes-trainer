@@ -456,6 +456,23 @@ button { font-family: inherit; touch-action: manipulation; }
 
 .ball.danger .ball-inner { animation: dangerPulse .28s infinite alternate; }
 
+/* Booby-trap heart: dark slate, wrong color on purpose, with a white
+   X. The red ring marks it as dangerous; it pulses a touch slower
+   than a good heart so it reads as "off" at a glance. */
+.ball.trap .ring-fg { stroke: #f87171; }
+.ball.trap .heart-svg { animation: trapBeat 1.9s ease-in-out infinite; }
+@keyframes trapBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.97); } }
+
+/* Screen shake when a trap is tapped. */
+#playArea.shake { animation: shake .3s ease-in-out; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(5px, -3px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+
 @keyframes dangerPulse { from { transform: scale(1); } to { transform: scale(1.09); } }
 
 .ball.popping .ball-inner,
@@ -487,6 +504,18 @@ button { font-family: inherit; touch-action: manipulation; }
   0% { transform: translate(-50%, -50%) scale(.8); opacity: 0; }
   15% { transform: translate(-50%, -70%) scale(1.05); opacity: 1; }
   100% { transform: translate(-50%, -170%) scale(1); opacity: 0; }
+}
+
+/* Trap penalty float: red "-5" that floats up and fades. */
+.float-minus {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 900;
+  font-size: 24px;
+  color: #f87171;
+  pointer-events: none;
+  animation: floatUp .9s forwards;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .7);
 }
 
 /* Finger-tap indicator: a finger pressing the heart plus an expanding

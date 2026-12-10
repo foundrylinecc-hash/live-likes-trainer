@@ -24,6 +24,7 @@ Two modes:
    | 4 | 4 | 100 likes | 2 |
 
 7. **Best combo** = most likes in one unbroken run, tracked per level. It saves on your device and shows on the level select screen. Your total likes are the real contest score; the combo is the skill to chase.
+8. **Watch for trap hearts.** About 1 in 5 hearts is a booby trap: dark gray with a white X and a red ring, the wrong color on purpose. Tap one and you lose 5 likes (never below zero) and your combo breaks, with a red "-5", a buzz, and a screen shake. Traps never pop as part of a cluster, so a good tap near a trap stays safe. Let a trap expire and it just fades away, no harm done. Slice Mode has no traps.
 
 Doing well makes it harder: the fake viewer count climbs as your total likes climb, and the comment feed gets faster and busier at higher levels — like a live going viral.
 

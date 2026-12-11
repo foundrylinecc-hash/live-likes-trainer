@@ -12,8 +12,8 @@
      Month contests: TOTAL LIKES is the running total for the level
      attempt — it only ever goes up, and it is what clears the level.
      COMBO is the current unbroken run, shown as x1, x2, x3…; stop
-     tapping for about 2.5s and the combo fades, but your total likes
-     are never lost. Best combo is the high score.
+     tapping for a few seconds and the combo fades, but your total
+     likes are never lost. Best combo is the high score.
    - Slice Mode: a fun arcade extra. Swipe across the hearts to slice
      them — every heart your swipe touches pops (+1 each). No sets,
      no levels, no comments; just slice as many as you can and beat
@@ -54,14 +54,20 @@
    baseViewers: fake viewers when a combo starts.
    feedMs:   base gap between fake comments (shrinks as you do well). */
 const LEVELS = {
-  1: { fingers: 1, balls: 3, speed: 130, expireMs: 5000, targetLikes: 25, targetComments: 1, baseViewers: 12,  feedMs: 2600 },
-  2: { fingers: 2, balls: 4, speed: 180, expireMs: 4000, targetLikes: 50, targetComments: 1, baseViewers: 25,  feedMs: 2200 },
-  3: { fingers: 3, balls: 5, speed: 230, expireMs: 3000, targetLikes: 75, targetComments: 2, baseViewers: 50,  feedMs: 1800 },
-  4: { fingers: 4, balls: 6, speed: 280, expireMs: 2000, targetLikes: 100, targetComments: 2, baseViewers: 100, feedMs: 1400 },
+  1: { fingers: 1, balls: 4, speed: 130, expireMs: 5000, targetLikes: 25, targetComments: 1, baseViewers: 12,  feedMs: 2600, idleMs: 3500 },
+  2: { fingers: 2, balls: 5, speed: 180, expireMs: 4000, targetLikes: 50, targetComments: 1, baseViewers: 25,  feedMs: 2200, idleMs: 3000 },
+  3: { fingers: 3, balls: 5, speed: 230, expireMs: 3000, targetLikes: 75, targetComments: 2, baseViewers: 50,  feedMs: 1800, idleMs: 2500 },
+  4: { fingers: 4, balls: 6, speed: 280, expireMs: 2000, targetLikes: 100, targetComments: 2, baseViewers: 100, feedMs: 1400, idleMs: 2500 },
 };
 
-/* Stop tapping likes for this long and the combo fades (total kept). */
+/* Stop tapping likes for this long and the combo fades (total kept).
+   Early levels give a longer window: Level 1 is one finger on a tall
+   screen, and the fade shouldn't punish you for the walk between
+   hearts. Endless keeps the tight 2.5s. */
 const IDLE_LIMIT_MS = 2500;
+function idleLimitMs() {
+  return mode === "trainer" ? LEVELS[level].idleMs : IDLE_LIMIT_MS;
+}
 
 /* ---------------- Slice Mode tuning ----------------
    A fun arcade extra: swipe to slice hearts. Generous 8-second
@@ -119,10 +125,12 @@ const trapSVG = (cls) =>
 const TRAP_CHANCE = 0.2;   // ~1 in 5 hearts is a trap (Trainer mode only)
 const TRAP_PENALTY = 5;    // likes lost when you tap a trap
 
-/* Flush colors: good Trainer hearts come in 4 colors. Pop 5 of the
+/* Flush colors: good Trainer hearts come in 4 colors. Tap 5 of the
    same color in a row — without dropping the combo streak — and
    that's a FLUSH: +10 bonus likes and hearts slow to half speed
-   for 5 seconds. Slice Mode stays classic pink; traps stay dark. */
+   for 5 seconds. Only the tapped heart counts; cluster neighbors
+   don't feed or break the run. Slice Mode stays classic pink;
+   traps stay dark. */
 const FLUSH_COLORS = [
   { name: "pink",  fill: "#ff2d55", dark: "#d61f45" },
   { name: "gold",  fill: "#f5b301", dark: "#b97f00" },
@@ -619,7 +627,12 @@ function spawnBall() {
   const speed = cfg.speed * (0.8 + Math.random() * 0.4);
   // Booby trap: ~1 in 5 hearts in Trainer and Endless is a dark
   // trap heart. Slice Mode stays pure (swipe to slice, no traps).
-  const isTrap = mode !== "slice" && Math.random() < TRAP_CHANCE;
+  // Cap: traps never take over the field — at most a third of the
+  // hearts alive (just 1 in the early levels), so there's always
+  // something worth tapping instead of a screen of X's.
+  const trapCap = Math.max(1, Math.floor(targetBallCount() / 3));
+  const liveTraps = balls.filter((b) => b.trap && !b.popped).length;
+  const isTrap = mode !== "slice" && liveTraps < trapCap && Math.random() < TRAP_CHANCE;
   // Flush colors: good Trainer hearts come in 4 colors. Slice stays
   // classic pink, traps stay dark.
   const color = (!isTrap && mode !== "slice")
@@ -741,7 +754,10 @@ function popBall(ball, clientX, clientY) {
     combo++;
     if (mode === "endless" && combo > endlessBestCombo) endlessBestCombo = combo;
     lastTapAt = performance.now();
-    feedFlush(b);
+    // Only the heart you actually tap counts toward the flush run.
+    // Cluster neighbors pay likes but don't feed or break the run,
+    // so a lined-up bunch can't steal a flush you were building.
+    if (b === ball) feedFlush(b);
     // Float +1 and finger at each heart's own center.
     const cx = area.left + b.x + BALL_SIZE / 2;
     const cy = area.top + b.y + BALL_SIZE / 2;
@@ -763,12 +779,12 @@ function popBall(ball, clientX, clientY) {
 }
 
 /* ---------------- Flush ----------------
-   Pop 5 hearts of the same color in a row — without dropping the
+   Tap 5 hearts of the same color in a row — without dropping the
    combo streak — and that's a FLUSH: +10 bonus likes, a banner,
    a little fanfare, and hearts slow to half speed for 5 seconds.
-   Every popped good heart feeds the run in the order it pops, so
-   a cluster tap that mixes colors restarts the run — pick your
-   target, don't just tap the nearest heart. */
+   Only the heart you actually tap counts toward the run; cluster
+   neighbors pay likes but neither feed nor break it. Pick your
+   color and hunt it — don't just tap the nearest heart. */
 function feedFlush(ball) {
   if (!ball.color || (mode !== "trainer" && mode !== "endless")) return;
   if (flushColor && ball.color.name === flushColor.name) {
@@ -809,7 +825,7 @@ function updateFlushMeter() {
   }
   flushLabelEl.textContent = flushColor
     ? `flush: ${flushCount}/${FLUSH_NEED} ${flushColor.name}`
-    : `flush: 5 same-color hearts in a row`;
+    : `flush: tap 5 same-color hearts in a row`;
 }
 
 /* Big center-screen FLUSH! banner, in the flush color. */
@@ -1197,7 +1213,13 @@ function loop(ts) {
   // mid-comment (input focused). The total is untouched; only the
   // combo resets. Balls still expire while you type, so you can't
   // park on the keyboard forever.
-  if (comboActive && !inputFocused && now - lastTapAt > IDLE_LIMIT_MS) {
+  // Waiting on the game doesn't count against you: if no good heart
+  // is on the field (all traps, or replacements still spawning), the
+  // idle clock holds instead of burning your combo.
+  if (comboActive && !balls.some((b) => !b.trap && !b.popped)) {
+    lastTapAt = now;
+  }
+  if (comboActive && !inputFocused && now - lastTapAt > idleLimitMs()) {
     resetCombo("idle");
   }
 
@@ -1220,7 +1242,7 @@ function updateMeter(now) {
     setMeterLabel.textContent = "typing… hearts still expire!";
     return;
   }
-  const remaining = Math.max(0, 1 - (now - lastTapAt) / IDLE_LIMIT_MS);
+  const remaining = Math.max(0, 1 - (now - lastTapAt) / idleLimitMs());
   setMeter.style.width = `${remaining * 100}%`;
   setMeter.style.background = remaining < 0.35 ? "#f87171" : "#4ade80";
   setMeterLabel.textContent = remaining < 0.35
